@@ -1,0 +1,198 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { Settings } from "@/src/domain/types";
+import { usePortfolio } from "@/src/hooks/usePortfolio";
+
+export default function SettingsPage() {
+  const { data, loading, error, reload } = usePortfolio();
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (data) setSettings({ ...data.settings, bitcoinRule: { ...data.settings.bitcoinRule } });
+  }, [data]);
+
+  const save = async () => {
+    if (!settings) return;
+    setSaving(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Save failed");
+      setMessage("Settings saved.");
+      await reload();
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading && !settings) return <p className="text-[var(--muted)]">Loading…</p>;
+  if (error && !settings) return <p className="text-[var(--danger)]">{error}</p>;
+  if (!settings) return null;
+
+  return (
+    <div className="space-y-6">
+      <section>
+        <h1 className="font-display text-3xl tracking-tight">Settings</h1>
+        <p className="text-sm text-[var(--muted)]">
+          Defaults for deposits, scheduling, min order size, and the Bitcoin boost rule.
+        </p>
+      </section>
+
+      <div className="surface grid gap-4 rounded-xl p-4 sm:grid-cols-2">
+        <label className="text-sm">
+          Base currency
+          <input
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.baseCurrency}
+            onChange={(e) =>
+              setSettings({ ...settings, baseCurrency: e.target.value.toUpperCase() })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Default monthly deposit (EUR)
+          <input
+            type="number"
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.defaultDeposit}
+            onChange={(e) =>
+              setSettings({ ...settings, defaultDeposit: Number(e.target.value) })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Schedule day of month
+          <input
+            type="number"
+            min={1}
+            max={28}
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.scheduleDay}
+            onChange={(e) =>
+              setSettings({ ...settings, scheduleDay: Number(e.target.value) })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Schedule time (HH:MM)
+          <input
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.scheduleTime}
+            onChange={(e) =>
+              setSettings({ ...settings, scheduleTime: e.target.value })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Minimum order size (EUR)
+          <input
+            type="number"
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.minOrderEur}
+            onChange={(e) =>
+              setSettings({ ...settings, minOrderEur: Number(e.target.value) })
+            }
+          />
+        </label>
+        <label className="text-sm">
+          Notification channel
+          <select
+            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+            value={settings.notifyChannel}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                notifyChannel: e.target.value as Settings["notifyChannel"],
+              })
+            }
+          >
+            <option value="none">none</option>
+            <option value="browser">browser</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="surface space-y-3 rounded-xl p-4">
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={settings.bitcoinRule.enabled}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                bitcoinRule: {
+                  ...settings.bitcoinRule,
+                  enabled: e.target.checked,
+                },
+              })
+            }
+          />
+          Enable Bitcoin boost rule
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(
+            [
+              ["threshold1", "Threshold 1 (e.g. 0.15)"],
+              ["multiplier1", "Multiplier 1"],
+              ["threshold2", "Threshold 2 (e.g. 0.30)"],
+              ["multiplier2", "Multiplier 2"],
+              ["cap", "Cap"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="text-sm">
+              {label}
+              <input
+                type="number"
+                step="any"
+                className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                value={settings.bitcoinRule[key]}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    bitcoinRule: {
+                      ...settings.bitcoinRule,
+                      [key]: Number(e.target.value),
+                    },
+                  })
+                }
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="surface space-y-2 rounded-xl p-4 text-sm">
+        <h2 className="font-display text-lg">Google Sheet</h2>
+        <p className="text-[var(--muted)]">
+          Storage mode: <code>{process.env.NEXT_PUBLIC_STORAGE_MODE ?? "memory (server)"}</code>
+        </p>
+        <a
+          href="/api/auth/google"
+          className="inline-block rounded-md border border-[var(--border)] bg-white px-3 py-2"
+        >
+          Connect Google account
+        </a>
+      </div>
+
+      <button
+        type="button"
+        disabled={saving}
+        onClick={() => void save()}
+        className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white"
+      >
+        {saving ? "Saving…" : "Save settings"}
+      </button>
+      {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
+    </div>
+  );
+}

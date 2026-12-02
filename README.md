@@ -66,9 +66,11 @@ Vercel’s filesystem is ephemeral, so **`GOOGLE_TOKEN_PATH` will not persist**.
    - `GOOGLE_REDIRECT_URI=https://YOUR_DOMAIN/api/auth/google/callback` (add the same URI in Google Cloud)
    - `GOOGLE_REFRESH_TOKEN=<paste refresh_token>`
    - optional `GOOGLE_SPREADSHEET_ID`
-3. Do **not** rely on `GOOGLE_TOKEN_PATH` on Vercel. When `GOOGLE_REFRESH_TOKEN` is set, the app uses it and skips writing tokens to disk.
+3. Do **not** set `GOOGLE_TOKEN_PATH` on Vercel (or set it to `none`). The app detects `VERCEL=1` and will not write under `/var/task/.data`.
+4. When `GOOGLE_REFRESH_TOKEN` is set, that value is used and disk persistence is skipped.
+5. If you complete OAuth on Vercel itself, the callback page shows the `refresh_token` once so you can paste it into env vars (it cannot save a file there).
 
-If Google ever invalidates the refresh token, run local OAuth again and update the Vercel env var.
+If Google ever invalidates the refresh token, authorize again and update the Vercel env var.
 
 ### Sheet tabs
 

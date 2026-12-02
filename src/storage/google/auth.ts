@@ -13,10 +13,10 @@ export interface GoogleAuthConfig {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  /** Where to persist the refresh token JSON (local / Docker). */
+  /** Where to persist the refresh token JSON (local / Docker). Undefined on serverless. */
   tokenPath?: string;
   /**
-   * Refresh token from env (preferred on Vercel / serverless).
+   * Refresh token from env (required on Vercel / serverless).
    * When set, file persistence is skipped.
    */
   refreshToken?: string;
@@ -30,6 +30,12 @@ export interface StoredToken {
   expiry_date?: number | null;
 }
 
+export function isServerlessEnv(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME || env.GOOGLE_REFRESH_TOKEN);
+}
+
 export function getGoogleAuthConfigFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): GoogleAuthConfig {
@@ -38,8 +44,15 @@ export function getGoogleAuthConfigFromEnv(
   const redirectUri =
     env.GOOGLE_REDIRECT_URI ?? "http://localhost:3000/api/auth/google/callback";
   const refreshToken = env.GOOGLE_REFRESH_TOKEN?.trim() || undefined;
-  const tokenPath =
-    env.GOOGLE_TOKEN_PATH ?? path.join(process.cwd(), ".data", "google-token.json");
+
+  // On Vercel/Lambda (or when env refresh token is set), never default to a
+  // disk path under /var/task — that filesystem is read-only.
+  let tokenPath: string | undefined;
+  if (env.GOOGLE_TOKEN_PATH && env.GOOGLE_TOKEN_PATH !== "none") {
+    tokenPath = env.GOOGLE_TOKEN_PATH;
+  } else if (!isServerlessEnv(env)) {
+    tokenPath = path.join(process.cwd(), ".data", "google-token.json");
+  }
 
   if (!clientId || !clientSecret) {
     throw new Error(
@@ -88,6 +101,12 @@ export function usesEnvRefreshToken(
   return Boolean(config.refreshToken);
 }
 
+export function canPersistTokenFile(
+  config: Pick<GoogleAuthConfig, "tokenPath" | "refreshToken">,
+): boolean {
+  return Boolean(config.tokenPath) && !usesEnvRefreshToken(config);
+}
+
 export async function loadToken(
   tokenPath: string,
 ): Promise<StoredToken | null> {
@@ -99,23 +118,53 @@ export async function loadToken(
   }
 }
 
+function isReadOnlyFsError(error: unknown): boolean {
+  const err = error as { code?: string; message?: string };
+  return (
+    err?.code === "EROFS" ||
+    err?.code === "EACCES" ||
+    err?.code === "ENOENT" ||
+    (err?.message ?? "").includes("read-only") ||
+    (err?.message ?? "").includes("/var/task")
+  );
+}
+
+/**
+ * Persist token JSON when the filesystem allows it.
+ * Returns false on serverless/read-only FS instead of throwing mkdir errors.
+ */
 export async function saveToken(
   tokenPath: string,
   token: StoredToken,
-): Promise<void> {
-  await mkdir(path.dirname(tokenPath), { recursive: true });
-  await writeFile(tokenPath, JSON.stringify(token, null, 2), "utf8");
+): Promise<boolean> {
+  // Never attempt mkdir under /var/task on Vercel/Lambda.
+  if (isServerlessEnv() || tokenPath.includes("/var/task")) {
+    return false;
+  }
+  try {
+    await mkdir(path.dirname(tokenPath), { recursive: true });
+    await writeFile(tokenPath, JSON.stringify(token, null, 2), "utf8");
+    return true;
+  } catch (error) {
+    if (isReadOnlyFsError(error)) {
+      return false;
+    }
+    throw error;
+  }
 }
 
 export async function exchangeCode(
   client: OAuth2Client,
   code: string,
-  tokenPath: string,
-): Promise<StoredToken> {
+  tokenPath?: string,
+): Promise<{ tokens: StoredToken; persisted: boolean }> {
   const { tokens } = await client.getToken(code);
   client.setCredentials(tokens);
-  await saveToken(tokenPath, tokens);
-  return tokens;
+  let persisted = false;
+  if (tokenPath) {
+    persisted = await saveToken(tokenPath, tokens);
+  }
+  return { tokens, persisted };
 }
 
 export async function getAuthorizedClient(
@@ -131,9 +180,7 @@ export async function getAuthorizedClient(
   client.setCredentials(token);
 
   // Persist refreshed access tokens only when using a writable token file.
-  // On Vercel (env refresh token), the client refreshes in-memory; keep the
-  // long-lived refresh token in the env var and do not write to disk.
-  if (!usesEnvRefreshToken(config) && config.tokenPath) {
+  if (canPersistTokenFile(config) && config.tokenPath) {
     const tokenPath = config.tokenPath;
     client.on("tokens", (tokens) => {
       void (async () => {

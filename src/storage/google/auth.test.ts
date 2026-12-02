@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getGoogleAuthConfigFromEnv,
+  isServerlessEnv,
   resolveStoredToken,
   usesEnvRefreshToken,
 } from "./auth";
@@ -15,6 +16,25 @@ describe("Google auth env config", () => {
     });
     expect(config.refreshToken).toBe("refresh-abc");
     expect(usesEnvRefreshToken(config)).toBe(true);
+    expect(config.tokenPath).toBeUndefined();
+  });
+
+  it("does not default to a disk token path on Vercel", () => {
+    const config = getGoogleAuthConfigFromEnv({
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "secret",
+      VERCEL: "1",
+    });
+    expect(isServerlessEnv({ VERCEL: "1" })).toBe(true);
+    expect(config.tokenPath).toBeUndefined();
+  });
+
+  it("keeps a local token path off serverless", () => {
+    const config = getGoogleAuthConfigFromEnv({
+      GOOGLE_CLIENT_ID: "id",
+      GOOGLE_CLIENT_SECRET: "secret",
+    });
+    expect(config.tokenPath).toMatch(/google-token\.json$/);
   });
 
   it("prefers env refresh token over a token file", async () => {

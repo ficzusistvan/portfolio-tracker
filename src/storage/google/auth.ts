@@ -31,7 +31,7 @@ export interface StoredToken {
 }
 
 export function getGoogleAuthConfigFromEnv(
-  env: NodeJS.ProcessEnv = process.env,
+  env: Record<string, string | undefined> = process.env,
 ): GoogleAuthConfig {
   const clientId = env.GOOGLE_CLIENT_ID ?? "";
   const clientSecret = env.GOOGLE_CLIENT_SECRET ?? "";

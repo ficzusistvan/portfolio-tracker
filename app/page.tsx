@@ -73,7 +73,7 @@ export default function DashboardPage() {
           <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
             Overview
           </p>
-          <h1 className="font-display text-3xl tracking-tight">Dashboard</h1>
+          <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Dashboard</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Last price update: {formatTimestamp(data.lastPriceUpdate)}
           </p>
@@ -104,11 +104,11 @@ export default function DashboardPage() {
         <p className="text-sm text-[var(--muted)]">{refreshMsg}</p>
       )}
 
-      <section className="surface p-5">
+      <section className="surface p-4 sm:p-5">
         <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
           Total portfolio value
         </p>
-        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-[var(--accent)]">
+        <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[var(--accent)] sm:text-4xl">
           {formatEur(data.totalValueEur)}
         </p>
       </section>

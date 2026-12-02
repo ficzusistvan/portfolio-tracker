@@ -24,7 +24,7 @@ export default function GuidePage() {
         <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
           How to use it
         </p>
-        <h1 className="font-display text-3xl tracking-tight">Guide</h1>
+        <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Guide</h1>
         <p className="max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
           This app helps a long-term, buy-and-hold investor decide how to split{" "}
           <strong className="font-medium text-[var(--foreground)]">new money</strong>{" "}
@@ -519,7 +519,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className="scroll-mt-24 space-y-4">
+    <section id={id} className="scroll-mt-36 space-y-4 md:scroll-mt-24">
       <h2 className="font-display text-2xl tracking-tight">{title}</h2>
       <div className="space-y-4 text-sm leading-relaxed text-[var(--muted)]">
         {children}
@@ -687,7 +687,7 @@ function PageLink({ href, children }: { href: string; children: ReactNode }) {
 
 function Code({ children }: { children: ReactNode }) {
   return (
-    <code className="rounded bg-[var(--input-bg)] px-1.5 py-0.5 text-[0.85em] text-[var(--foreground)]">
+    <code className="break-all rounded bg-[var(--input-bg)] px-1.5 py-0.5 text-[0.85em] text-[var(--foreground)]">
       {children}
     </code>
   );

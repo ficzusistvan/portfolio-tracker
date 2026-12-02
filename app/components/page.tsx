@@ -68,7 +68,7 @@ export default function ComponentsPage() {
         <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
           Universe
         </p>
-        <h1 className="font-display text-3xl tracking-tight">Components</h1>
+        <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Components</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Example seed data is editable. Targets must sum to 100%.
         </p>
@@ -79,7 +79,97 @@ export default function ComponentsPage() {
         25%, TVBETETF 10%, Bitcoin 15%.
       </div>
 
-      <div className="surface overflow-x-auto rounded">
+      <ul className="space-y-3 lg:hidden">
+        {rows.map((row, index) => (
+          <li key={`card-${row.name}-${index}`} className="surface space-y-3 rounded p-3">
+            <label className="block text-sm">
+              Name
+              <input
+                className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                value={row.name}
+                onChange={(e) => update(index, { name: e.target.value })}
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="text-sm">
+                Type
+                <select
+                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                  value={row.type}
+                  onChange={(e) =>
+                    update(index, { type: e.target.value as ComponentType })
+                  }
+                >
+                  {TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Ticker
+                <input
+                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                  value={row.ticker}
+                  onChange={(e) => update(index, { ticker: e.target.value })}
+                />
+              </label>
+              <label className="text-sm">
+                Currency
+                <input
+                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                  value={row.currency}
+                  onChange={(e) =>
+                    update(index, { currency: e.target.value.toUpperCase() })
+                  }
+                />
+              </label>
+              <label className="text-sm">
+                Broker
+                <input
+                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                  value={row.broker}
+                  onChange={(e) => update(index, { broker: e.target.value })}
+                />
+              </label>
+              <label className="text-sm">
+                Target %
+                <input
+                  type="number"
+                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                  value={row.targetPercent}
+                  onChange={(e) =>
+                    update(index, { targetPercent: Number(e.target.value) })
+                  }
+                />
+              </label>
+              <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={row.fractional}
+                  onChange={(e) =>
+                    update(index, { fractional: e.target.checked })
+                  }
+                />
+                Fractional
+              </label>
+            </div>
+            <button
+              type="button"
+              className="text-sm text-[var(--danger)]"
+              onClick={() =>
+                setRows((prev) => prev.filter((_, i) => i !== index))
+              }
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="surface hidden overflow-x-auto rounded lg:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--muted)]">
             <tr>

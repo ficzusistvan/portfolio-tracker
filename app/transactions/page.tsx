@@ -80,7 +80,7 @@ export default function TransactionsPage() {
         <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
           Ledger
         </p>
-        <h1 className="font-display text-3xl tracking-tight">Transactions</h1>
+        <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Transactions</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Holdings are the sum of these rows. Rebalance never writes purchases
           here automatically.
@@ -174,7 +174,46 @@ export default function TransactionsPage() {
 
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
 
-      <div className="surface overflow-x-auto rounded">
+      <ul className="space-y-2 md:hidden">
+        {transactions.length === 0 ? (
+          <li className="surface rounded px-3 py-6 text-center text-sm text-[var(--muted)]">
+            No transactions yet.
+          </li>
+        ) : (
+          transactions.map((tx, i) => (
+            <li
+              key={`card-${tx.date}-${tx.component}-${i}`}
+              className="surface rounded p-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <p className="min-w-0 font-medium">{tx.component}</p>
+                <p className="shrink-0 text-xs text-[var(--muted)]">{tx.date}</p>
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs text-[var(--muted)]">Units</dt>
+                  <dd className="tabular-nums">{formatUnits(tx.units)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[var(--muted)]">Price</dt>
+                  <dd className="tabular-nums">
+                    {formatEur(tx.price)} {tx.currency}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-[var(--muted)]">Fees</dt>
+                  <dd className="tabular-nums">{formatEur(tx.fees)}</dd>
+                </div>
+              </dl>
+              {tx.note ? (
+                <p className="mt-2 text-sm text-[var(--muted)]">{tx.note}</p>
+              ) : null}
+            </li>
+          ))
+        )}
+      </ul>
+
+      <div className="surface hidden overflow-x-auto rounded md:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--muted)]">
             <tr>

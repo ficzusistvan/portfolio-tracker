@@ -98,7 +98,7 @@ export default function RebalancePage() {
         <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
           Buy plan
         </p>
-        <h1 className="font-display text-3xl tracking-tight">Rebalance</h1>
+        <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Rebalance</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Split new money only. This app never recommends selling.
         </p>
@@ -185,7 +185,41 @@ export default function RebalancePage() {
             </div>
           )}
 
-          <div className="surface overflow-x-auto rounded">
+          <ul className="space-y-2 md:hidden">
+            {plan.lines.map((line) => (
+              <li key={line.component} className="surface rounded p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0 font-medium">
+                    {line.component}
+                    {line.skippedForMinOrder && (
+                      <span className="mt-0.5 block text-xs font-normal text-[var(--over)]">
+                        skipped (min order)
+                      </span>
+                    )}
+                  </p>
+                  <p className="shrink-0 font-medium tabular-nums">
+                    {formatEur(line.amountEur)}
+                  </p>
+                </div>
+                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                  <div>
+                    <dt className="text-xs text-[var(--muted)]">Units</dt>
+                    <dd className="tabular-nums">{formatUnits(line.units)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--muted)]">Result</dt>
+                    <dd className="tabular-nums">{formatPct(line.resultingPercent)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-[var(--muted)]">Target</dt>
+                    <dd className="tabular-nums">{formatPct(line.targetPercent)}</dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          <div className="surface hidden overflow-x-auto rounded md:block">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>

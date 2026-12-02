@@ -41,8 +41,9 @@ export function ValueChart({
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-              <XAxis dataKey="date" tick={tick} />
+              <XAxis dataKey="date" tick={tick} minTickGap={28} />
               <YAxis
+                width={52}
                 tick={tick}
                 tickFormatter={(v) => `€${Number(v).toFixed(0)}`}
               />

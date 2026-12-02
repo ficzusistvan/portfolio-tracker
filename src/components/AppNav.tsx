@@ -18,7 +18,7 @@ export function AppNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="flex shrink-0 items-center gap-3">
           <span
             aria-hidden
@@ -26,8 +26,8 @@ export function AppNav() {
           >
             P
           </span>
-          <div>
-            <p className="whitespace-nowrap text-base font-semibold tracking-tight text-[var(--header-fg)]">
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold tracking-tight text-[var(--header-fg)]">
               Portfolio Rebalancer
             </p>
             <p className="text-[11px] text-[var(--header-muted)]">
@@ -35,7 +35,7 @@ export function AppNav() {
             </p>
           </div>
         </div>
-        <nav className="flex flex-wrap items-center gap-1">
+        <nav className="grid grid-cols-3 gap-1 md:flex md:flex-wrap md:justify-end">
           {LINKS.map((link) => {
             const active =
               link.href === "/"
@@ -45,7 +45,7 @@ export function AppNav() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
+                className={`rounded px-2 py-2 text-center text-sm font-medium leading-tight transition-colors md:px-3 md:text-left ${
                   active
                     ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                     : "text-[var(--header-muted)] hover:text-[var(--header-fg)]"

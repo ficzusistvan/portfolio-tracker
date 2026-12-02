@@ -67,9 +67,27 @@ function Donut({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <p className="text-xs text-[var(--muted)]">
-        {total > 0 ? "Share of portfolio" : "No holdings yet"}
-      </p>
+      {data.length === 0 || total <= 0 ? (
+        <p className="text-xs text-[var(--muted)]">No holdings yet</p>
+      ) : (
+        <ul className="grid w-full gap-1 text-sm">
+          {data.map((slice, i) => (
+            <li key={`${valueKey}-${slice.name}`} className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden
+                  className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                  style={{ background: COLORS[i % COLORS.length] }}
+                />
+                <span className="truncate">{slice.name}</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-[var(--muted)]">
+                {slice.value.toFixed(1)}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

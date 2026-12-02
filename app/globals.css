@@ -120,6 +120,15 @@ textarea {
   border-color: var(--border);
 }
 
+/* 16px keeps iOS from zooming the page when a field is focused. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 input:focus,
 select:focus,
 textarea:focus {

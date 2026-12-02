@@ -1,8 +1,22 @@
 # Portfolio Rebalancer
 
-Deposit-only rebalancing for a long-term buy-and-hold investor. The app **never recommends selling**. It only tells you how to split **new money** across holdings so the portfolio moves toward target weights.
+**Single-user web app for long-term, buy-and-hold investors.** It never recommends selling. When you have new money to invest, it tells you how to split that deposit across your holdings so the portfolio moves back toward your target weights.
 
-All data lives in a Google Sheet named **`portfolio-tracker`** in your Drive (or in memory for local demos). There is no separate database.
+Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) in your own Drive (no separate database). You can open or edit the sheet anytime. Optional local “memory” mode is available for demos without Google.
+
+| | |
+|---|---|
+| **For** | People who DCA / deposit monthly into a fixed ETF/crypto allocation |
+| **Not for** | Active trading, tax-loss harvesting, broker automation, or sell-side rebalancing |
+| **Stack** | Next.js, TypeScript, Google Sheets API, Yahoo Finance + CoinGecko |
+| **Guide** | **[USER_GUIDE.md](./USER_GUIDE.md)** — first-time setup & how to use it ongoing |
+
+### How it works (short)
+
+1. Define **components** and **target %** (must sum to 100%).
+2. Log **transactions**; holdings = sum of units.
+3. Refresh **prices**, see the **dashboard**.
+4. Enter a **deposit** → get a buy-only plan → execute at your broker → record the buys.
 
 ## Features
 

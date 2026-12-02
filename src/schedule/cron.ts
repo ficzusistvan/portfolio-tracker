@@ -1,5 +1,5 @@
 import cron from "node-cron";
-import { getStorage } from "@/src/server/services";
+import { getBackgroundStorage } from "@/src/server/services";
 import { isScheduleDue, runScheduledRebalance } from "./monthly";
 
 let started = false;
@@ -15,7 +15,7 @@ export function startScheduler(): void {
 
   cron.schedule("* * * * *", async () => {
     try {
-      const storage = await getStorage();
+      const storage = await getBackgroundStorage();
       const settings = await storage.getSettings();
       const now = new Date();
       if (!isScheduleDue(now, settings.scheduleDay, settings.scheduleTime)) {

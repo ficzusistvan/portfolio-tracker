@@ -18,8 +18,7 @@ export async function ensureDynamicRequest(): Promise<void> {
   await connection();
 }
 
-export async function getStorage(): Promise<Storage> {
-  await ensureDynamicRequest();
+async function loadStorage(): Promise<Storage> {
   if (!storagePromise) {
     storagePromise = createStorageFromEnv().catch(async (error) => {
       storagePromise = null;
@@ -33,6 +32,16 @@ export async function getStorage(): Promise<Storage> {
     });
   }
   return storagePromise;
+}
+
+export async function getStorage(): Promise<Storage> {
+  await ensureDynamicRequest();
+  return loadStorage();
+}
+
+/** Storage for work that runs outside an HTTP request (the scheduler). */
+export function getBackgroundStorage(): Promise<Storage> {
+  return loadStorage();
 }
 
 export function getPriceService(baseCurrency = "EUR"): PriceRefreshService {

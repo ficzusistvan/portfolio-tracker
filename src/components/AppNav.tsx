@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/components", label: "Components" },
   { href: "/transactions", label: "Transactions" },
   { href: "/settings", label: "Settings" },
+  { href: "/guide", label: "Guide" },
 ];
 
 export function AppNav() {
@@ -17,8 +18,8 @@ export function AppNav() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)]/95 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+        <div className="flex shrink-0 items-center gap-3">
           <span
             aria-hidden
             className="inline-flex h-7 w-7 items-center justify-center rounded bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]"
@@ -26,7 +27,7 @@ export function AppNav() {
             P
           </span>
           <div>
-            <p className="text-base font-semibold tracking-tight text-[var(--header-fg)]">
+            <p className="whitespace-nowrap text-base font-semibold tracking-tight text-[var(--header-fg)]">
               Portfolio Rebalancer
             </p>
             <p className="text-[11px] text-[var(--header-muted)]">

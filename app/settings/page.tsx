@@ -3,16 +3,38 @@
 import { useEffect, useState } from "react";
 import type { Settings } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
+import type { StorageStatus } from "@/src/server/storage-status";
 
 export default function SettingsPage() {
   const { data, loading, error, reload } = usePortfolio();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [storage, setStorage] = useState<StorageStatus | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
 
   useEffect(() => {
     if (data) setSettings({ ...data.settings, bitcoinRule: { ...data.settings.bitcoinRule } });
   }, [data]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/storage/status");
+        const json = (await res.json()) as StorageStatus & { error?: string };
+        if (!res.ok) throw new Error(json.error ?? "Could not read storage status");
+        if (!cancelled) setStorage(json);
+      } catch (e) {
+        if (!cancelled) {
+          setStorageError(e instanceof Error ? e.message : "Could not read storage status");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const save = async () => {
     if (!settings) return;
@@ -35,10 +57,6 @@ export default function SettingsPage() {
     }
   };
 
-  if (loading && !settings) return <p className="text-[var(--muted)]">Loading…</p>;
-  if (error && !settings) return <p className="text-[var(--danger)]">{error}</p>;
-  if (!settings) return null;
-
   return (
     <div className="space-y-6">
       <section>
@@ -51,6 +69,11 @@ export default function SettingsPage() {
         </p>
       </section>
 
+      {loading && !settings ? <p className="text-[var(--muted)]">Loading…</p> : null}
+      {error && !settings ? <p className="text-[var(--danger)]">{error}</p> : null}
+
+      {settings ? (
+      <>
       <div className="surface grid gap-4 rounded p-4 sm:grid-cols-2">
         <label className="text-sm">
           Base currency
@@ -173,20 +196,12 @@ export default function SettingsPage() {
           ))}
         </div>
       </div>
+      </>
+      ) : null}
 
-      <div className="surface space-y-2 rounded p-4 text-sm">
-        <h2 className="font-display text-lg">Google Sheet</h2>
-        <p className="text-[var(--muted)]">
-          Storage mode: <code>{process.env.NEXT_PUBLIC_STORAGE_MODE ?? "memory (server)"}</code>
-        </p>
-        <a
-          href="/api/auth/google"
-          className="btn-secondary inline-block rounded px-3 py-2 text-sm"
-        >
-          Connect Google account
-        </a>
-      </div>
+      <StoragePanel status={storage} loadError={storageError} />
 
+      {settings ? (
       <button
         type="button"
         disabled={saving}
@@ -195,7 +210,67 @@ export default function SettingsPage() {
       >
         {saving ? "Saving…" : "Save settings"}
       </button>
+      ) : null}
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
+    </div>
+  );
+}
+
+function StoragePanel({
+  status,
+  loadError,
+}: {
+  status: StorageStatus | null;
+  loadError: string | null;
+}) {
+  const sheetUrl = status?.spreadsheetId
+    ? `https://docs.google.com/spreadsheets/d/${status.spreadsheetId}`
+    : null;
+
+  return (
+    <div className="surface space-y-2 rounded p-4 text-sm">
+      <h2 className="font-display text-lg">Google Sheet</h2>
+      {!status && !loadError ? (
+        <p className="text-[var(--muted)]">Checking storage…</p>
+      ) : null}
+      {loadError ? <p className="text-[var(--danger)]">{loadError}</p> : null}
+      {status ? (
+        <>
+          <p className="text-[var(--muted)]">
+            Storage mode: <code>{status.storageMode}</code>
+          </p>
+          {status.storageMode === "memory" ? (
+            <p className="text-[var(--muted)]">
+              Data stays in server memory for this process. It is not written to a Google Sheet.
+            </p>
+          ) : (
+            <p className="text-[var(--muted)]">
+              Google account: {status.connected ? "connected" : "not connected"}
+            </p>
+          )}
+          {status.storageMode === "google" && status.spreadsheetName ? (
+            <p className="text-[var(--muted)]">
+              Sheet:{" "}
+              {sheetUrl ? (
+                <a href={sheetUrl} className="underline" target="_blank" rel="noreferrer">
+                  {status.spreadsheetName}
+                </a>
+              ) : (
+                status.spreadsheetName
+              )}
+            </p>
+          ) : null}
+          {status.error ? <p className="text-[var(--danger)]">{status.error}</p> : null}
+          {status.storageMode === "google" ? (
+            <a
+              href="/api/auth/google"
+              className="btn-secondary inline-block rounded px-3 py-2 text-sm"
+            >
+              {status.connected ? "Reconnect Google account" : "Connect Google account"}
+            </a>
+          ) : null}
+        </>
+      ) : null}
     </div>
   );
 }

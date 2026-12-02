@@ -1,0 +1,38 @@
+import type { Component, Holding, PriceQuote, Transaction } from "./types";
+
+/** Units owned per component = sum of transaction units. */
+export function unitsByComponent(transactions: Transaction[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const tx of transactions) {
+    map.set(tx.component, (map.get(tx.component) ?? 0) + tx.units);
+  }
+  return map;
+}
+
+export function buildHoldings(
+  components: Component[],
+  transactions: Transaction[],
+  prices: PriceQuote[],
+): Holding[] {
+  const units = unitsByComponent(transactions);
+  const priceByName = new Map(prices.map((p) => [p.component, p]));
+
+  return components.map((c) => {
+    const u = units.get(c.name) ?? 0;
+    const quote = priceByName.get(c.name);
+    const priceEur = quote?.priceEur ?? 0;
+    return {
+      component: c.name,
+      units: u,
+      priceEur,
+      valueEur: u * priceEur,
+      targetPercent: c.targetPercent,
+      fractional: c.fractional,
+      type: c.type,
+    };
+  });
+}
+
+export function totalValueEur(holdings: Pick<Holding, "valueEur">[]): number {
+  return holdings.reduce((sum, h) => sum + h.valueEur, 0);
+}

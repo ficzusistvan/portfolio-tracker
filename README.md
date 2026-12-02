@@ -55,6 +55,21 @@ GOOGLE_TOKEN_PATH=.data/google-token.json
    - If present → validates headers and **never overwrites** existing data.
    - With `drive.file` scope, search only sees files this app created/opened. To use a sheet you created manually, set `GOOGLE_SPREADSHEET_ID` or open/create it through the app once.
 
+### Deploying on Vercel
+
+Vercel’s filesystem is ephemeral, so **`GOOGLE_TOKEN_PATH` will not persist**. Use an env refresh token instead:
+
+1. Complete OAuth once locally (step 6). Open `.data/google-token.json` and copy `refresh_token`.
+2. In Vercel → Project → Settings → Environment Variables, set:
+   - `STORAGE_MODE=google`
+   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
+   - `GOOGLE_REDIRECT_URI=https://YOUR_DOMAIN/api/auth/google/callback` (add the same URI in Google Cloud)
+   - `GOOGLE_REFRESH_TOKEN=<paste refresh_token>`
+   - optional `GOOGLE_SPREADSHEET_ID`
+3. Do **not** rely on `GOOGLE_TOKEN_PATH` on Vercel. When `GOOGLE_REFRESH_TOKEN` is set, the app uses it and skips writing tokens to disk.
+
+If Google ever invalidates the refresh token, run local OAuth again and update the Vercel env var.
+
 ### Sheet tabs
 
 | Tab | Columns |

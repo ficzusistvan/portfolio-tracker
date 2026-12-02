@@ -65,8 +65,11 @@ export default function ComponentsPage() {
   return (
     <div className="space-y-6">
       <section>
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+          Universe
+        </p>
         <h1 className="font-display text-3xl tracking-tight">Components</h1>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           Example seed data is editable. Targets must sum to 100%.
         </p>
       </section>
@@ -76,7 +79,7 @@ export default function ComponentsPage() {
         25%, TVBETETF 10%, Bitcoin 15%.
       </div>
 
-      <div className="surface overflow-x-auto rounded-xl">
+      <div className="surface overflow-x-auto rounded">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--muted)]">
             <tr>
@@ -177,7 +180,7 @@ export default function ComponentsPage() {
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
-          className="rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm"
+          className="btn-secondary rounded px-3 py-2 text-sm"
           onClick={() => setRows((prev) => [...prev, blankComponent()])}
         >
           Add component
@@ -185,7 +188,7 @@ export default function ComponentsPage() {
         <button
           type="button"
           disabled={saving || !valid}
-          className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white disabled:opacity-50"
+          className="btn-primary rounded px-3 py-2 text-sm disabled:opacity-50"
           onClick={() => void save()}
         >
           {saving ? "Saving…" : "Save"}

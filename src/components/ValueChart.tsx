@@ -11,14 +11,27 @@ import {
 } from "recharts";
 import { formatEur } from "@/src/lib/format";
 
+const tick = { fontSize: 11, fill: "#848e9c" };
+const tooltipStyle = {
+  backgroundColor: "#1e2329",
+  border: "1px solid #2b3139",
+  borderRadius: 8,
+  color: "#eaecef",
+};
+
 export function ValueChart({
   data,
 }: {
   data: Array<{ date: string; totalEur: number }>;
 }) {
   return (
-    <div className="surface rounded-xl p-4">
-      <h3 className="mb-3 font-display text-lg">Portfolio value over time</h3>
+    <div className="surface p-4">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+        History
+      </p>
+      <h3 className="mb-3 text-lg font-semibold tracking-tight">
+        Portfolio value over time
+      </h3>
       {data.length === 0 ? (
         <p className="py-10 text-center text-sm text-[var(--muted)]">
           No daily snapshots yet. Refresh prices to start the history.
@@ -28,12 +41,15 @@ export function ValueChart({
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <XAxis dataKey="date" tick={tick} />
               <YAxis
-                tick={{ fontSize: 11 }}
+                tick={tick}
                 tickFormatter={(v) => `€${Number(v).toFixed(0)}`}
               />
-              <Tooltip formatter={(v) => formatEur(Number(v))} />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                formatter={(v) => formatEur(Number(v))}
+              />
               <Line
                 type="monotone"
                 dataKey="totalEur"

@@ -13,7 +13,7 @@ export function AllocationTable({
   const statusByName = new Map(prices.map((p) => [p.component, p.status]));
 
   return (
-    <div className="surface overflow-x-auto rounded-xl">
+    <div className="surface overflow-x-auto rounded">
       <table className="min-w-full text-left text-sm">
         <thead className="border-b border-[var(--border)] text-[var(--muted)]">
           <tr>

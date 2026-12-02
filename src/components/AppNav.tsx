@@ -16,17 +16,25 @@ export function AppNav() {
   if (pathname === "/login") return null;
 
   return (
-    <header className="border-b border-[var(--border)] bg-white/70 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-display text-2xl tracking-tight text-[var(--accent)]">
-            Portfolio Rebalancer
-          </p>
-          <p className="text-sm text-[var(--muted)]">
-            Deposit-only. Never sells.
-          </p>
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)]/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="inline-flex h-7 w-7 items-center justify-center rounded bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]"
+          >
+            P
+          </span>
+          <div>
+            <p className="text-base font-semibold tracking-tight text-[var(--header-fg)]">
+              Portfolio Rebalancer
+            </p>
+            <p className="text-[11px] text-[var(--header-muted)]">
+              Deposit-only · Never sells
+            </p>
+          </div>
         </div>
-        <nav className="flex flex-wrap gap-1">
+        <nav className="flex flex-wrap items-center gap-1">
           {LINKS.map((link) => {
             const active =
               link.href === "/"
@@ -36,10 +44,10 @@ export function AppNav() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`rounded-md px-3 py-1.5 text-sm transition ${
+                className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[var(--accent)] text-white"
-                    : "text-[var(--muted)] hover:bg-[var(--background-accent)] hover:text-[var(--foreground)]"
+                    ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "text-[var(--header-muted)] hover:text-[var(--header-fg)]"
                 }`}
               >
                 {link.label}

@@ -50,12 +50,12 @@ export default function DashboardPage() {
 
   if (error && !data) {
     return (
-      <div className="surface rounded-xl p-4 text-[var(--danger)]">
+      <div className="surface rounded p-4 text-[var(--danger)]">
         <p className="font-medium">Could not load portfolio</p>
         <p className="mt-1 text-sm">{error}</p>
         <button
           type="button"
-          className="mt-3 rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm text-white"
+          className="mt-3 btn-primary rounded px-3 py-1.5 text-sm"
           onClick={() => void reload()}
         >
           Retry
@@ -70,8 +70,11 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
+          <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+            Overview
+          </p>
           <h1 className="font-display text-3xl tracking-tight">Dashboard</h1>
-          <p className="text-sm text-[var(--muted)]">
+          <p className="mt-1 text-sm text-[var(--muted)]">
             Last price update: {formatTimestamp(data.lastPriceUpdate)}
           </p>
         </div>
@@ -80,7 +83,7 @@ export default function DashboardPage() {
             type="button"
             onClick={() => void refreshPrices()}
             disabled={refreshing}
-            className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white disabled:opacity-60"
+            className="btn-primary rounded px-3 py-2 text-sm disabled:opacity-60"
           >
             {refreshing ? "Refreshing…" : "Refresh prices"}
           </button>
@@ -101,9 +104,11 @@ export default function DashboardPage() {
         <p className="text-sm text-[var(--muted)]">{refreshMsg}</p>
       )}
 
-      <section className="surface rounded-xl p-5">
-        <p className="text-sm text-[var(--muted)]">Total portfolio value</p>
-        <p className="font-display text-4xl tracking-tight">
+      <section className="surface p-5">
+        <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+          Total portfolio value
+        </p>
+        <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums text-[var(--accent)]">
           {formatEur(data.totalValueEur)}
         </p>
       </section>

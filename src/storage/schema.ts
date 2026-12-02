@@ -121,8 +121,8 @@ export const EXAMPLE_COMPONENTS = [
   {
     name: "TVBETETF",
     type: "etf",
-    ticker: "TVBETETF.BD",
-    currency: "HUF",
+    ticker: "TVBETETF.RO",
+    currency: "RON",
     broker: "",
     target_percent: "10",
     fractional: "FALSE",

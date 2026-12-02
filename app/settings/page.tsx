@@ -42,13 +42,16 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <section>
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+          Preferences
+        </p>
         <h1 className="font-display text-3xl tracking-tight">Settings</h1>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           Defaults for deposits, scheduling, min order size, and the Bitcoin boost rule.
         </p>
       </section>
 
-      <div className="surface grid gap-4 rounded-xl p-4 sm:grid-cols-2">
+      <div className="surface grid gap-4 rounded p-4 sm:grid-cols-2">
         <label className="text-sm">
           Base currency
           <input
@@ -122,7 +125,7 @@ export default function SettingsPage() {
         </label>
       </div>
 
-      <div className="surface space-y-3 rounded-xl p-4">
+      <div className="surface space-y-3 rounded p-4">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -171,14 +174,14 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="surface space-y-2 rounded-xl p-4 text-sm">
+      <div className="surface space-y-2 rounded p-4 text-sm">
         <h2 className="font-display text-lg">Google Sheet</h2>
         <p className="text-[var(--muted)]">
           Storage mode: <code>{process.env.NEXT_PUBLIC_STORAGE_MODE ?? "memory (server)"}</code>
         </p>
         <a
           href="/api/auth/google"
-          className="inline-block rounded-md border border-[var(--border)] bg-white px-3 py-2"
+          className="btn-secondary inline-block rounded px-3 py-2 text-sm"
         >
           Connect Google account
         </a>
@@ -188,7 +191,7 @@ export default function SettingsPage() {
         type="button"
         disabled={saving}
         onClick={() => void save()}
-        className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white"
+        className="btn-primary rounded px-3 py-2 text-sm"
       >
         {saving ? "Saving…" : "Save settings"}
       </button>

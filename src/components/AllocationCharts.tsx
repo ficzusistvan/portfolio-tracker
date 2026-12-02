@@ -18,6 +18,13 @@ const COLORS = [
   "var(--chart-6)",
 ];
 
+const tooltipStyle = {
+  backgroundColor: "#1e2329",
+  border: "1px solid #2b3139",
+  borderRadius: 8,
+  color: "#eaecef",
+};
+
 function Donut({
   title,
   data,
@@ -30,7 +37,9 @@ function Donut({
   const total = data.reduce((s, d) => s + d.value, 0);
   return (
     <div className="flex flex-1 flex-col items-center gap-2">
-      <h3 className="text-sm font-medium text-[var(--muted)]">{title}</h3>
+      <h3 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+        {title}
+      </h3>
       <div className="h-48 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -38,15 +47,17 @@ function Donut({
               data={data}
               dataKey="value"
               nameKey="name"
-              innerRadius={48}
-              outerRadius={72}
+              innerRadius={50}
+              outerRadius={74}
               paddingAngle={2}
+              stroke="var(--card)"
             >
               {data.map((_, i) => (
                 <Cell key={`${valueKey}-${i}`} fill={COLORS[i % COLORS.length]} />
               ))}
             </Pie>
             <Tooltip
+              contentStyle={tooltipStyle}
               formatter={(value) =>
                 typeof value === "number"
                   ? `${value.toFixed(1)}%`
@@ -74,7 +85,7 @@ export function AllocationCharts({ rows }: { rows: AllocationRow[] }) {
   }));
 
   return (
-    <div className="surface grid gap-4 rounded-xl p-4 sm:grid-cols-2">
+    <div className="surface grid gap-4 p-4 sm:grid-cols-2">
       <Donut title="Current allocation" data={current} valueKey="current" />
       <Donut title="Target allocation" data={target} valueKey="target" />
     </div>

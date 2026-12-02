@@ -77,14 +77,17 @@ export default function TransactionsPage() {
   return (
     <div className="space-y-6">
       <section>
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+          Ledger
+        </p>
         <h1 className="font-display text-3xl tracking-tight">Transactions</h1>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           Holdings are the sum of these rows. Rebalance never writes purchases
           here automatically.
         </p>
       </section>
 
-      <form onSubmit={submit} className="surface grid gap-3 rounded-xl p-4 sm:grid-cols-2">
+      <form onSubmit={submit} className="surface grid gap-3 rounded p-4 sm:grid-cols-2">
         <label className="text-sm">
           Date
           <input
@@ -163,7 +166,7 @@ export default function TransactionsPage() {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white sm:col-span-2"
+          className="btn-primary rounded px-3 py-2 text-sm sm:col-span-2"
         >
           {saving ? "Saving…" : "Add transaction"}
         </button>
@@ -171,7 +174,7 @@ export default function TransactionsPage() {
 
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
 
-      <div className="surface overflow-x-auto rounded-xl">
+      <div className="surface overflow-x-auto rounded">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--muted)]">
             <tr>

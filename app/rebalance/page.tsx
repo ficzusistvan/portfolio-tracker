@@ -95,13 +95,16 @@ export default function RebalancePage() {
   return (
     <div className="space-y-6">
       <section>
+        <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">
+          Buy plan
+        </p>
         <h1 className="font-display text-3xl tracking-tight">Rebalance</h1>
-        <p className="text-sm text-[var(--muted)]">
+        <p className="mt-1 text-sm text-[var(--muted)]">
           Split new money only. This app never recommends selling.
         </p>
       </section>
 
-      <section className="surface space-y-4 rounded-xl p-4">
+      <section className="surface space-y-4 rounded p-4">
         <label className="block text-sm">
           Investment amount (EUR)
           <input
@@ -110,7 +113,7 @@ export default function RebalancePage() {
             step="1"
             value={deposit}
             onChange={(e) => setDeposit(e.target.value)}
-            className="mt-1 w-full rounded-md border border-[var(--border)] bg-white px-3 py-2"
+            className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
           />
         </label>
 
@@ -123,7 +126,7 @@ export default function RebalancePage() {
               step="1"
               value={btcAvg}
               onChange={(e) => setBtcAvg(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[var(--border)] bg-white px-3 py-2"
+              className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
               placeholder="Required to apply Bitcoin boost"
             />
           </label>
@@ -134,7 +137,7 @@ export default function RebalancePage() {
             type="button"
             disabled={busy}
             onClick={() => void calculate()}
-            className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white disabled:opacity-60"
+            className="btn-primary rounded px-3 py-2 text-sm disabled:opacity-60"
           >
             {busy ? "Working…" : "Calculate now"}
           </button>
@@ -145,7 +148,7 @@ export default function RebalancePage() {
 
       {plan && (
         <section className="space-y-4">
-          <div className="surface grid gap-3 rounded-xl p-4 sm:grid-cols-3">
+          <div className="surface grid gap-3 rounded p-4 sm:grid-cols-3">
             <div>
               <p className="text-xs text-[var(--muted)]">Deposit</p>
               <p className="font-display text-xl">{formatEur(plan.depositEur)}</p>
@@ -161,7 +164,7 @@ export default function RebalancePage() {
           </div>
 
           {plan.bitcoinBoost && (
-            <div className="surface rounded-xl p-4 text-sm">
+            <div className="surface rounded p-4 text-sm">
               <h3 className="font-display text-lg">Bitcoin rule</h3>
               <p className="mt-1 text-[var(--muted)]">
                 {plan.bitcoinBoost.applied
@@ -182,7 +185,7 @@ export default function RebalancePage() {
             </div>
           )}
 
-          <div className="surface overflow-x-auto rounded-xl">
+          <div className="surface overflow-x-auto rounded">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
@@ -230,21 +233,21 @@ export default function RebalancePage() {
               type="button"
               disabled={busy}
               onClick={() => void saveHistory()}
-              className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm text-white"
+              className="btn-primary rounded px-3 py-2 text-sm"
             >
               Save to history
             </button>
             <button
               type="button"
               onClick={() => void copyText()}
-              className="rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm"
+              className="btn-secondary rounded px-3 py-2 text-sm"
             >
               Copy as text
             </button>
             <button
               type="button"
               onClick={exportCsv}
-              className="rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm"
+              className="btn-secondary rounded px-3 py-2 text-sm"
             >
               Export CSV
             </button>

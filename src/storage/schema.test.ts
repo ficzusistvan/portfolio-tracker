@@ -53,7 +53,7 @@ describe("schema validation", () => {
     const found = Object.fromEntries(
       SHEET_NAMES.map((name) => [name, [...HEADERS[name]]]),
     ) as Record<string, string[]>;
-    const headers = [...HEADERS.Transactions];
+    const headers: string[] = [...HEADERS.Transactions];
     headers.splice(headers.indexOf("note"), 0, "fees");
     found.Transactions = headers;
     expect(sheetsWithObsoleteColumns(found)).toEqual(["Transactions"]);

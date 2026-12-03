@@ -152,7 +152,7 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
       "Settings",
       "RebalanceHistory",
     ]);
-    const legacyHeaders = [...HEADERS.Transactions];
+    const legacyHeaders: string[] = [...HEADERS.Transactions];
     legacyHeaders.splice(legacyHeaders.indexOf("note"), 0, "fees");
     await backend.writeSheet(id, "Transactions", legacyHeaders, [
       {

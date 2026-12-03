@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { CurrencySelect } from "@/src/components/CurrencySelect";
+import { PricePair } from "@/src/components/PricePair";
+import { isCurrency } from "@/src/domain/currencies";
 import type { Transaction } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
-import { formatEur, formatUnits } from "@/src/lib/format";
+import { amountInBase, formatMoney, formatUnits } from "@/src/lib/format";
 
 export default function TransactionsPage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -38,7 +41,14 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     if (data?.components[0] && !form.component) {
-      setForm((f) => ({ ...f, component: data.components[0].name }));
+      const first = data.components[0];
+      setForm((f) => ({
+        ...f,
+        component: first.name,
+        currency: isCurrency(first.currency.toUpperCase())
+          ? first.currency.toUpperCase()
+          : f.currency,
+      }));
     }
   }, [data, form.component]);
 
@@ -74,6 +84,17 @@ export default function TransactionsPage() {
   if (loading && !data) return <p className="text-[var(--muted)]">Loading…</p>;
   if (error && !data) return <p className="text-[var(--danger)]">{error}</p>;
 
+  const baseCurrency = data?.settings.baseCurrency ?? "EUR";
+  const quoteByName = new Map((data?.prices ?? []).map((quote) => [quote.component, quote]));
+  const pricePair = (tx: Transaction) => (
+    <PricePair
+      amount={tx.price}
+      currency={tx.currency}
+      baseAmount={amountInBase(tx.price, tx.currency, baseCurrency, quoteByName.get(tx.component))}
+      baseCurrency={baseCurrency}
+    />
+  );
+
   return (
     <div className="space-y-6">
       <section>
@@ -104,7 +125,16 @@ export default function TransactionsPage() {
             required
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={form.component}
-            onChange={(e) => setForm({ ...form, component: e.target.value })}
+            onChange={(e) => {
+              const name = e.target.value;
+              const selected = data?.components.find((c) => c.name === name);
+              const currency = selected?.currency.toUpperCase();
+              setForm({
+                ...form,
+                component: name,
+                currency: currency && isCurrency(currency) ? currency : form.currency,
+              });
+            }}
           >
             {(data?.components ?? []).map((c) => (
               <option key={c.name} value={c.name}>
@@ -137,12 +167,10 @@ export default function TransactionsPage() {
         </label>
         <label className="text-sm">
           Currency
-          <input
+          <CurrencySelect
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={form.currency}
-            onChange={(e) =>
-              setForm({ ...form, currency: e.target.value.toUpperCase() })
-            }
+            onChange={(currency) => setForm({ ...form, currency })}
           />
         </label>
         <label className="text-sm">
@@ -196,13 +224,11 @@ export default function TransactionsPage() {
                 </div>
                 <div>
                   <dt className="text-xs text-[var(--muted)]">Price</dt>
-                  <dd className="tabular-nums">
-                    {formatEur(tx.price)} {tx.currency}
-                  </dd>
+                  <dd>{pricePair(tx)}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-[var(--muted)]">Fees</dt>
-                  <dd className="tabular-nums">{formatEur(tx.fees)}</dd>
+                  <dd className="tabular-nums">{formatMoney(tx.fees, tx.currency)}</dd>
                 </div>
               </dl>
               {tx.note ? (
@@ -238,10 +264,8 @@ export default function TransactionsPage() {
                   <td className="px-3 py-2">{tx.date}</td>
                   <td className="px-3 py-2">{tx.component}</td>
                   <td className="px-3 py-2 tabular-nums">{formatUnits(tx.units)}</td>
-                  <td className="px-3 py-2 tabular-nums">
-                    {formatEur(tx.price)} {tx.currency}
-                  </td>
-                  <td className="px-3 py-2 tabular-nums">{formatEur(tx.fees)}</td>
+                  <td className="px-3 py-2">{pricePair(tx)}</td>
+                  <td className="px-3 py-2 tabular-nums">{formatMoney(tx.fees, tx.currency)}</td>
                   <td className="px-3 py-2">{tx.note}</td>
                 </tr>
               ))

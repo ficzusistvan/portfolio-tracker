@@ -115,7 +115,11 @@ export default function DashboardPage() {
 
       <AllocationCharts rows={data.allocation} />
       <ValueChart data={data.valueHistory} />
-      <AllocationTable rows={data.allocation} prices={data.prices} />
+      <AllocationTable
+        rows={data.allocation}
+        prices={data.prices}
+        baseCurrency={data.settings.baseCurrency}
+      />
     </div>
   );
 }

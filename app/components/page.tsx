@@ -1,14 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { CurrencySelect } from "@/src/components/CurrencySelect";
 import type { Component, ComponentType } from "@/src/domain/types";
 import { sumTargetPercents, targetsSumTo100 } from "@/src/domain/targets";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 
 const TYPES: ComponentType[] = ["etf", "stock", "index_fund", "crypto"];
 
-function blankComponent(): Component {
-  return {
+type DraftComponent = Component & { id: string };
+
+function toDraft(component: Component): DraftComponent {
+  return { ...component, id: crypto.randomUUID() };
+}
+
+function blankComponent(): DraftComponent {
+  return toDraft({
     name: "",
     type: "etf",
     ticker: "",
@@ -16,17 +23,21 @@ function blankComponent(): Component {
     broker: "",
     targetPercent: 0,
     fractional: false,
-  };
+  });
+}
+
+function withoutIds(rows: DraftComponent[]): Component[] {
+  return rows.map(({ id: _id, ...component }) => component);
 }
 
 export default function ComponentsPage() {
   const { data, loading, error, reload } = usePortfolio();
-  const [rows, setRows] = useState<Component[]>([]);
+  const [rows, setRows] = useState<DraftComponent[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (data) setRows(data.components.map((c) => ({ ...c })));
+    if (data) setRows(data.components.map((c) => toDraft(c)));
   }, [data]);
 
   const sum = useMemo(() => sumTargetPercents(rows), [rows]);
@@ -46,7 +57,7 @@ export default function ComponentsPage() {
       const res = await fetch("/api/components", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ components: rows }),
+        body: JSON.stringify({ components: withoutIds(rows) }),
       });
       const json = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(json.error ?? "Save failed");
@@ -81,7 +92,7 @@ export default function ComponentsPage() {
 
       <ul className="space-y-3 lg:hidden">
         {rows.map((row, index) => (
-          <li key={`card-${row.name}-${index}`} className="surface space-y-3 rounded p-3">
+          <li key={row.id} className="surface space-y-3 rounded p-3">
             <label className="block text-sm">
               Name
               <input
@@ -117,12 +128,10 @@ export default function ComponentsPage() {
               </label>
               <label className="text-sm">
                 Currency
-                <input
+                <CurrencySelect
                   className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
                   value={row.currency}
-                  onChange={(e) =>
-                    update(index, { currency: e.target.value.toUpperCase() })
-                  }
+                  onChange={(currency) => update(index, { currency })}
                 />
               </label>
               <label className="text-sm">
@@ -185,7 +194,7 @@ export default function ComponentsPage() {
           </thead>
           <tbody>
             {rows.map((row, index) => (
-              <tr key={`${row.name}-${index}`} className="border-b border-[var(--border)]/70">
+              <tr key={row.id} className="border-b border-[var(--border)]/70">
                 <td className="px-2 py-2">
                   <input
                     className="w-40 rounded border border-[var(--border)] px-2 py-1"
@@ -216,12 +225,10 @@ export default function ComponentsPage() {
                   />
                 </td>
                 <td className="px-2 py-2">
-                  <input
-                    className="w-16 rounded border border-[var(--border)] px-2 py-1"
+                  <CurrencySelect
+                    className="rounded border border-[var(--border)] px-2 py-1"
                     value={row.currency}
-                    onChange={(e) =>
-                      update(index, { currency: e.target.value.toUpperCase() })
-                    }
+                    onChange={(currency) => update(index, { currency })}
                   />
                 </td>
                 <td className="px-2 py-2">

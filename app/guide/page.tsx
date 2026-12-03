@@ -152,7 +152,7 @@ export default function GuidePage() {
                 </li>
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">currency</strong>{" "}
-                  — trading currency of the price quote
+                  — RON, EUR, or USD
                 </li>
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">broker</strong>{" "}
@@ -294,7 +294,7 @@ export default function GuidePage() {
                 </tr>
               </thead>
               <tbody>
-                <SettingRow name="Base currency" meaning="Usually EUR." />
+                <SettingRow name="Base currency" meaning="RON, EUR, or USD." />
                 <SettingRow
                   name="Default monthly deposit"
                   meaning="Prefills the Rebalance amount."

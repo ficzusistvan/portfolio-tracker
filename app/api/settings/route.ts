@@ -1,3 +1,4 @@
+import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
 import type { Settings } from "@/src/domain/types";
 import { getStorage, jsonError, jsonOk } from "@/src/server/services";
 import { StorageWriteError } from "@/src/storage/google/write-queue";
@@ -14,8 +15,12 @@ export async function PUT(request: Request) {
     if (!body.settings) {
       return jsonError("Body must include settings");
     }
+    const settings: Settings = {
+      ...body.settings,
+      baseCurrency: parseCurrency(body.settings.baseCurrency, "Base currency"),
+    };
     const storage = await getStorage();
-    await storage.saveSettings(body.settings);
+    await storage.saveSettings(settings);
     return jsonOk({
       settings: await storage.getSettings(),
       pendingWrites: storage.pendingWriteCount(),
@@ -23,6 +28,9 @@ export async function PUT(request: Request) {
   } catch (error) {
     if (error instanceof StorageWriteError) {
       return jsonError(error.message, 503, { pendingWrites: true });
+    }
+    if (error instanceof UnsupportedCurrencyError) {
+      return jsonError(error.message, 400);
     }
     const message =
       error instanceof Error ? error.message : "Failed to save settings";

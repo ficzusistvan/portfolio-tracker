@@ -1,3 +1,4 @@
+import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
 import type { Component } from "@/src/domain/types";
 import { assertTargetsSumTo100 } from "@/src/domain/targets";
 import { getStorage, jsonError, jsonOk } from "@/src/server/services";
@@ -16,13 +17,23 @@ export async function PUT(request: Request) {
     if (!Array.isArray(components)) {
       return jsonError("Body must include components: Component[]");
     }
-    assertTargetsSumTo100(components);
+    const normalized = components.map((component) => ({
+      ...component,
+      currency: parseCurrency(
+        component.currency,
+        `Currency for ${component.name || "a component"}`,
+      ),
+    }));
+    assertTargetsSumTo100(normalized);
     const storage = await getStorage();
-    await storage.saveComponents(components);
+    await storage.saveComponents(normalized);
     return jsonOk({ components: await storage.listComponents() });
   } catch (error) {
     if (error instanceof StorageWriteError) {
       return jsonError(error.message, 503, { pendingWrites: true });
+    }
+    if (error instanceof UnsupportedCurrencyError) {
+      return jsonError(error.message, 400);
     }
     const message =
       error instanceof Error ? error.message : "Failed to save components";

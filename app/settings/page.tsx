@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CurrencySelect } from "@/src/components/CurrencySelect";
 import type { Settings } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import type { StorageStatus } from "@/src/server/storage-status";
@@ -77,12 +78,10 @@ export default function SettingsPage() {
       <div className="surface grid gap-4 rounded p-4 sm:grid-cols-2">
         <label className="text-sm">
           Base currency
-          <input
+          <CurrencySelect
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={settings.baseCurrency}
-            onChange={(e) =>
-              setSettings({ ...settings, baseCurrency: e.target.value.toUpperCase() })
-            }
+            onChange={(baseCurrency) => setSettings({ ...settings, baseCurrency })}
           />
         </label>
         <label className="text-sm">

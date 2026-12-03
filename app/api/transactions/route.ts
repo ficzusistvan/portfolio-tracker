@@ -1,3 +1,4 @@
+import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
 import type { Transaction } from "@/src/domain/types";
 import { getStorage, jsonError, jsonOk } from "@/src/server/services";
 import { StorageWriteError } from "@/src/storage/google/write-queue";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       component: body.component,
       units: Number(body.units),
       price: Number(body.price ?? 0),
-      currency: (body.currency ?? "EUR").toUpperCase(),
+      currency: parseCurrency(body.currency ?? "EUR"),
       fees: Number(body.fees ?? 0),
       note: body.note ?? "",
     };
@@ -29,6 +30,9 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof StorageWriteError) {
       return jsonError(error.message, 503, { pendingWrites: true });
+    }
+    if (error instanceof UnsupportedCurrencyError) {
+      return jsonError(error.message, 400);
     }
     const message =
       error instanceof Error ? error.message : "Failed to append transaction";

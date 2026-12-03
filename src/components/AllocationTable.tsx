@@ -1,22 +1,27 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { AllocationRow, PriceQuote } from "@/src/domain/types";
 import { formatEur, formatPct, formatUnits } from "@/src/lib/format";
+import { PricePair } from "@/src/components/PricePair";
 
 export function AllocationTable({
   rows,
   prices,
+  baseCurrency = "EUR",
 }: {
   rows: AllocationRow[];
   prices: PriceQuote[];
+  baseCurrency?: string;
 }) {
-  const statusByName = new Map(prices.map((p) => [p.component, p.status]));
+  const quoteByName = new Map(prices.map((p) => [p.component, p]));
 
   return (
     <>
       <ul className="space-y-2 md:hidden">
         {rows.map((row) => {
-          const status = statusByName.get(row.component);
+          const quote = quoteByName.get(row.component);
+          const status = quote?.status;
           return (
             <li
               key={row.component}
@@ -50,8 +55,28 @@ export function AllocationTable({
               </div>
               <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
                 <Stat label="Units" value={formatUnits(row.units)} />
-                <Stat label="Price" value={formatEur(row.priceEur)} />
-                <Stat label="Value" value={formatEur(row.valueEur)} />
+                <Stat
+                  label="Price"
+                  value={
+                    <QuoteMoney
+                      quote={quote}
+                      nativeAmount={quote?.lastPrice ?? row.priceEur}
+                      baseAmount={quote?.priceEur ?? row.priceEur}
+                      baseCurrency={baseCurrency}
+                    />
+                  }
+                />
+                <Stat
+                  label="Value"
+                  value={
+                    <QuoteMoney
+                      quote={quote}
+                      nativeAmount={row.units * (quote?.lastPrice ?? row.priceEur)}
+                      baseAmount={row.valueEur}
+                      baseCurrency={baseCurrency}
+                    />
+                  }
+                />
                 <Stat label="Current" value={formatPct(row.currentPercent)} />
                 <Stat label="Target" value={formatPct(row.targetPercent)} />
                 <Stat label="EUR to target" value={formatEur(row.eurToTarget)} />
@@ -77,7 +102,8 @@ export function AllocationTable({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const status = statusByName.get(row.component);
+            const quote = quoteByName.get(row.component);
+            const status = quote?.status;
             return (
               <tr
                 key={row.component}
@@ -100,11 +126,21 @@ export function AllocationTable({
                 <td className="px-3 py-2.5 tabular-nums">
                   {formatUnits(row.units)}
                 </td>
-                <td className="px-3 py-2.5 tabular-nums">
-                  {formatEur(row.priceEur)}
+                <td className="px-3 py-2.5">
+                  <QuoteMoney
+                    quote={quote}
+                    nativeAmount={quote?.lastPrice ?? row.priceEur}
+                    baseAmount={quote?.priceEur ?? row.priceEur}
+                    baseCurrency={baseCurrency}
+                  />
                 </td>
-                <td className="px-3 py-2.5 tabular-nums">
-                  {formatEur(row.valueEur)}
+                <td className="px-3 py-2.5">
+                  <QuoteMoney
+                    quote={quote}
+                    nativeAmount={row.units * (quote?.lastPrice ?? row.priceEur)}
+                    baseAmount={row.valueEur}
+                    baseCurrency={baseCurrency}
+                  />
                 </td>
                 <td className="px-3 py-2.5 tabular-nums">
                   {formatPct(row.currentPercent)}
@@ -139,11 +175,35 @@ export function AllocationTable({
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function QuoteMoney({
+  quote,
+  nativeAmount,
+  baseAmount,
+  baseCurrency,
+}: {
+  quote: PriceQuote | undefined;
+  nativeAmount: number;
+  baseAmount: number;
+  baseCurrency: string;
+}) {
+  if (!quote?.currency) {
+    return <PricePair amount={baseAmount} currency={baseCurrency} baseCurrency={baseCurrency} />;
+  }
+  return (
+    <PricePair
+      amount={nativeAmount}
+      currency={quote.currency}
+      baseAmount={baseAmount}
+      baseCurrency={baseCurrency}
+    />
+  );
+}
+
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-xs text-[var(--muted)]">{label}</dt>
-      <dd className="truncate tabular-nums">{value}</dd>
+      <dd className="tabular-nums">{value}</dd>
     </div>
   );
 }

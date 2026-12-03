@@ -5,6 +5,7 @@ import { AllocationCharts } from "@/src/components/AllocationCharts";
 import { AllocationTable } from "@/src/components/AllocationTable";
 import { ValueChart } from "@/src/components/ValueChart";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
+import { compareNames } from "@/src/domain/sort";
 import { formatEur, formatTimestamp } from "@/src/lib/format";
 
 export default function DashboardPage() {
@@ -24,7 +25,10 @@ export default function DashboardPage() {
       if (!res.ok) throw new Error(json.error ?? "Refresh failed");
       if (json.errors && json.errors.length > 0) {
         setRefreshMsg(
-          `Updated with issues: ${json.errors.map((e) => e.component).join(", ")}`,
+          `Updated with issues: ${json.errors
+            .map((e) => e.component)
+            .sort(compareNames)
+            .join(", ")}`,
         );
       } else {
         setRefreshMsg("Prices updated.");

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
 import { PricePair } from "@/src/components/PricePair";
 import { isCurrency } from "@/src/domain/currencies";
+import { compareNames } from "@/src/domain/sort";
 import type { Transaction } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import { amountInBase, formatMoney, formatUnits } from "@/src/lib/format";
@@ -51,6 +52,14 @@ export default function TransactionsPage() {
       }));
     }
   }, [data, form.component]);
+
+  const sortedTransactions = useMemo(
+    () =>
+      [...transactions].sort(
+        (a, b) => compareNames(a.component, b.component) || a.date.localeCompare(b.date),
+      ),
+    [transactions],
+  );
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -203,12 +212,12 @@ export default function TransactionsPage() {
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
 
       <ul className="space-y-2 md:hidden">
-        {transactions.length === 0 ? (
+        {sortedTransactions.length === 0 ? (
           <li className="surface rounded px-3 py-6 text-center text-sm text-[var(--muted)]">
             No transactions yet.
           </li>
         ) : (
-          transactions.map((tx, i) => (
+          sortedTransactions.map((tx, i) => (
             <li
               key={`card-${tx.date}-${tx.component}-${i}`}
               className="surface rounded p-3"
@@ -252,14 +261,14 @@ export default function TransactionsPage() {
             </tr>
           </thead>
           <tbody>
-            {transactions.length === 0 ? (
+            {sortedTransactions.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-3 py-6 text-center text-[var(--muted)]">
                   No transactions yet.
                 </td>
               </tr>
             ) : (
-              transactions.map((tx, i) => (
+              sortedTransactions.map((tx, i) => (
                 <tr key={`${tx.date}-${tx.component}-${i}`} className="border-b border-[var(--border)]/70">
                   <td className="px-3 py-2">{tx.date}</td>
                   <td className="px-3 py-2">{tx.component}</td>

@@ -1,5 +1,6 @@
 import { applyBitcoinBoost, type AmountMap } from "./bitcoin-boost";
 import { totalValueEur } from "./holdings";
+import { sortByName } from "./sort";
 import { assertTargetsSumTo100 } from "./targets";
 import type {
   BitcoinBoostInput,
@@ -65,7 +66,7 @@ export function calculateRebalance(
     depositEur,
     currentTotalEur,
     newTotalEur,
-    lines,
+    lines: sortByName(lines, (line) => line.component),
     leftoverEur,
     bitcoinBoost: bitcoinBoostInfo,
   };

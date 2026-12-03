@@ -1,5 +1,6 @@
 import { buildAllocation } from "@/src/domain/allocation";
 import { buildHoldings, totalValueEur } from "@/src/domain/holdings";
+import { sortByName } from "@/src/domain/sort";
 import { targetsSumTo100 } from "@/src/domain/targets";
 import type {
   AllocationRow,
@@ -37,7 +38,8 @@ export async function loadPortfolioSnapshot(
       storage.listPriceHistory(),
     ]);
 
-  const holdings = buildHoldings(components, transactions, prices);
+  const namedComponents = sortByName(components, (component) => component.name);
+  const holdings = buildHoldings(namedComponents, transactions, prices);
   const allocation = buildAllocation(holdings);
   const lastPriceUpdate =
     prices
@@ -47,7 +49,7 @@ export async function loadPortfolioSnapshot(
       .at(-1) ?? null;
 
   return {
-    components,
+    components: namedComponents,
     holdings,
     allocation,
     prices,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { compareNames } from "@/src/domain/sort";
 import { InMemoryStorage } from "@/src/storage/memory";
 import { loadPortfolioSnapshot, totalsFromHistory } from "./portfolio";
 
@@ -10,6 +11,27 @@ describe("loadPortfolioSnapshot", () => {
     expect(snapshot.targetsValid).toBe(true);
     expect(snapshot.totalValueEur).toBe(0);
     expect(snapshot.allocation).toHaveLength(snapshot.components.length);
+    expect(snapshot.components.map((component) => component.name)).toEqual([
+      "Bitcoin",
+      "iShares Core MSCI EM IMI",
+      "iShares Core MSCI World",
+      "iShares Core S&P 500",
+      "TVBETETF",
+    ]);
+    expect(snapshot.allocation.map((row) => row.component)).toEqual(
+      snapshot.components.map((component) => component.name),
+    );
+  });
+
+  it("sorts components by name even when storage order differs", async () => {
+    const storage = new InMemoryStorage();
+    await storage.ensureReady();
+    const stored = await storage.listComponents();
+    await storage.saveComponents([...stored].reverse());
+    const snapshot = await loadPortfolioSnapshot(storage);
+    const names = snapshot.components.map((component) => component.name);
+    expect(names).toEqual([...names].sort(compareNames));
+    expect(snapshot.holdings.map((holding) => holding.component)).toEqual(names);
   });
 
   it("builds value history totals by date", () => {

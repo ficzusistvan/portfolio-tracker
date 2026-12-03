@@ -227,6 +227,7 @@ describe("calculateRebalance rounding and min order", () => {
       }),
     ];
     const plan = calculateRebalance(holdings, { depositEur: 100 });
+    expect(plan.lines.map((line) => line.component)).toEqual(["ETF"]);
     expect(plan.lines[0].units).toBe(3);
     expect(plan.lines[0].amountEur).toBeCloseTo(90);
     expect(plan.leftoverEur).toBeCloseTo(10);
@@ -270,11 +271,33 @@ describe("calculateRebalance rounding and min order", () => {
       depositEur: 50,
       minOrderEur: 10,
     });
+    expect(plan.lines.map((line) => line.component)).toEqual(["Big", "Tiny"]);
     const big = plan.lines.find((l) => l.component === "Big")!;
     const tiny = plan.lines.find((l) => l.component === "Tiny")!;
     expect(tiny.amountEur).toBe(0);
     expect(tiny.skippedForMinOrder).toBe(true);
     expect(big.amountEur).toBeCloseTo(50);
+  });
+
+  it("returns buy lines in name order", () => {
+    const holdings = [
+      holding({
+        component: "Zeta",
+        targetPercent: 40,
+        valueEur: 0,
+        priceEur: 1,
+        fractional: true,
+      }),
+      holding({
+        component: "Alpha",
+        targetPercent: 60,
+        valueEur: 0,
+        priceEur: 1,
+        fractional: true,
+      }),
+    ];
+    const plan = calculateRebalance(holdings, { depositEur: 100 });
+    expect(plan.lines.map((line) => line.component)).toEqual(["Alpha", "Zeta"]);
   });
 });
 

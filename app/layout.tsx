@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "Deposit-only portfolio rebalancing for long-term buy-and-hold investors.",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
     title: "Rebalancer",
   },
   formatDetection: {

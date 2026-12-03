@@ -32,7 +32,7 @@ All of your data lives in a Google Sheet named **`portfolio-tracker`**. You can 
 1. Deploy or run the app (see [README.md](./README.md) for install, OAuth, and Vercel notes).
 2. Open the app in your browser.
 3. Go to **Settings → Connect Google account** and approve access. The sign-in stays in this browser, locally and on Vercel.
-4. Confirm a spreadsheet named **`portfolio-tracker`** appears in your Drive (or set `GOOGLE_SPREADSHEET_ID` if you already have one).
+4. Confirm a spreadsheet named **`portfolio-tracker`** appears in your Drive.
 
 On first create, the sheet is seeded with **example** components (S&P 500, MSCI World, EM, TVBETETF, Bitcoin). Treat those as editable examples, not advice.
 

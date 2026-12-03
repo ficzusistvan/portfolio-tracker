@@ -113,8 +113,7 @@ export default function GuidePage() {
             </li>
             <li>
               Confirm a spreadsheet named <Code>portfolio-tracker</Code> appears
-              in your Drive, or set <Code>GOOGLE_SPREADSHEET_ID</Code> if you
-              already have one.
+              in your Drive.
             </li>
           </ol>
           <p>

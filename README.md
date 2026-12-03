@@ -61,8 +61,6 @@ Sign-in is a normal Google OAuth flow. The refresh token stays in an encrypted h
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
-# Optional: pin an existing spreadsheet
-# GOOGLE_SPREADSHEET_ID=
 ```
 
 On Vercel, set `GOOGLE_REDIRECT_URI` to `https://YOUR_DOMAIN/api/auth/google/callback`. That value must match a redirect URI registered in Google Cloud.
@@ -71,7 +69,7 @@ On Vercel, set `GOOGLE_REDIRECT_URI` to `https://YOUR_DOMAIN/api/auth/google/cal
 7. On first ready call, the app searches Drive for a spreadsheet named exactly `portfolio-tracker`.
    - If missing → creates it with tabs + example components + default settings.
    - If present → validates headers and **never overwrites** existing data.
-   - With `drive.file` scope, search only sees files this app created/opened. To use a sheet you created manually, set `GOOGLE_SPREADSHEET_ID` or open/create it through the app once.
+   - With `drive.file` scope, search only sees files this app created/opened. Create or open the sheet through the app once if you need an existing file to show up.
 
 The cookie lasts 180 days. Reconnect from Settings if Google revokes access. **Disconnect** clears the cookie in this browser.
 

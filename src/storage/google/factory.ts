@@ -27,10 +27,7 @@ export async function createStorageFromEnv(
     google.onTokens?.(mergeStoredTokens(auth.credentials, update));
   });
   const backend = new GoogleApiBackend(auth);
-  const store = new GoogleSheetsStorage({
-    backend,
-    spreadsheetId: env.GOOGLE_SPREADSHEET_ID || undefined,
-  });
+  const store = new GoogleSheetsStorage({ backend });
   await store.ensureReady();
   return store;
 }

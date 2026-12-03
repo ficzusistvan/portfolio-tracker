@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
 import { PricePair } from "@/src/components/PricePair";
 import { isCurrency } from "@/src/domain/currencies";
-import { compareNames } from "@/src/domain/sort";
+import { compareNameThenDate } from "@/src/domain/sort";
 import type { Transaction } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import { amountInBase, formatUnits } from "@/src/lib/format";
@@ -54,8 +54,11 @@ export default function TransactionsPage() {
 
   const sortedTransactions = useMemo(
     () =>
-      [...transactions].sort(
-        (a, b) => compareNames(a.component, b.component) || a.date.localeCompare(b.date),
+      [...transactions].sort((a, b) =>
+        compareNameThenDate(
+          { name: a.component, date: a.date },
+          { name: b.component, date: b.date },
+        ),
       ),
     [transactions],
   );

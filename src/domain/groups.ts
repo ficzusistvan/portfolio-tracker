@@ -23,6 +23,23 @@ export function groupSectionKey(value: string | null | undefined): string {
 }
 
 /**
+ * Components table order: grouped sections A–Z, ungrouped last,
+ * and component name within a section.
+ */
+export function compareComponentsByGroup(
+  a: { name: string; group?: string | null },
+  b: { name: string; group?: string | null },
+): number {
+  const aKey = groupSectionKey(a.group);
+  const bKey = groupSectionKey(b.group);
+  if (aKey === "" && bKey !== "") return 1;
+  if (bKey === "" && aKey !== "") return -1;
+  const byGroup = compareNames(normalizeGroupName(a.group), normalizeGroupName(b.group));
+  if (byGroup !== 0) return byGroup;
+  return compareNames(a.name, b.name);
+}
+
+/**
  * Roll component allocation up by group.
  * Returns nothing when every component is ungrouped, so the dashboard can hide the section.
  * A mix of grouped and ungrouped components keeps an "Ungrouped" row so weights still sum to 100%.

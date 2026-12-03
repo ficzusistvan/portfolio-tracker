@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { buildGroupAllocation, normalizeGroupName } from "./groups";
+import { buildGroupAllocation, compareComponentsByGroup, normalizeGroupName } from "./groups";
 
 describe("normalizeGroupName", () => {
   it("trims and collapses whitespace", () => {
     expect(normalizeGroupName("  US   equity ")).toBe("US equity");
     expect(normalizeGroupName(undefined)).toBe("");
+  });
+});
+
+describe("compareComponentsByGroup", () => {
+  it("puts groups A–Z, ungrouped last, then name", () => {
+    const rows = [
+      { name: "Zebra", group: "" },
+      { name: "TVBETETF", group: "Equities" },
+      { name: "Bitcoin", group: "Crypto" },
+      { name: "Alpha", group: "equities" },
+    ].sort(compareComponentsByGroup);
+    expect(rows.map((row) => row.name)).toEqual([
+      "Bitcoin",
+      "Alpha",
+      "TVBETETF",
+      "Zebra",
+    ]);
   });
 });
 

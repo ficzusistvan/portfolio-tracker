@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareNames, sortByName } from "./sort";
+import { compareDateThenName, compareNameThenDate, compareNames, sortByName } from "./sort";
 
 describe("compareNames", () => {
   it("orders case-insensitively and numerically", () => {
@@ -9,6 +9,36 @@ describe("compareNames", () => {
       "Alpha",
       "bitcoin",
       "C40",
+    ]);
+  });
+});
+
+describe("compareNameThenDate", () => {
+  it("orders by component name, then date", () => {
+    const rows = [
+      { name: "Bitcoin", date: "2024-03-01" },
+      { name: "Alpha", date: "2024-06-01" },
+      { name: "Bitcoin", date: "2024-01-01" },
+    ].sort(compareNameThenDate);
+    expect(rows).toEqual([
+      { name: "Alpha", date: "2024-06-01" },
+      { name: "Bitcoin", date: "2024-01-01" },
+      { name: "Bitcoin", date: "2024-03-01" },
+    ]);
+  });
+});
+
+describe("compareDateThenName", () => {
+  it("orders by date, then component name", () => {
+    const rows = [
+      { date: "2024-02-01", name: "Bitcoin" },
+      { date: "2024-01-01", name: "World" },
+      { date: "2024-01-01", name: "Alpha" },
+    ].sort(compareDateThenName);
+    expect(rows).toEqual([
+      { date: "2024-01-01", name: "Alpha" },
+      { date: "2024-01-01", name: "World" },
+      { date: "2024-02-01", name: "Bitcoin" },
     ]);
   });
 });

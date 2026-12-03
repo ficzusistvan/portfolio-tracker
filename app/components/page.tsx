@@ -5,6 +5,7 @@ import { CurrencySelect } from "@/src/components/CurrencySelect";
 import { PricePair } from "@/src/components/PricePair";
 import {
   buildGroupAllocation,
+  compareComponentsByGroup,
   groupSectionKey,
   normalizeGroupName,
 } from "@/src/domain/groups";
@@ -57,13 +58,12 @@ function sectionsFor(
       label: normalizeGroupName(source),
     };
   });
-  items.sort((a, b) => {
-    if (a.key === "" && b.key !== "") return 1;
-    if (b.key === "" && a.key !== "") return -1;
-    const byGroup = compareNames(a.label, b.label);
-    if (byGroup !== 0) return byGroup;
-    return compareNames(a.row.name, b.row.name);
-  });
+  items.sort((a, b) =>
+    compareComponentsByGroup(
+      { name: a.row.name, group: a.label },
+      { name: b.row.name, group: b.label },
+    ),
+  );
 
   const sections: Section[] = [];
   for (const item of items) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { targetsSumTo100 } from "@/src/domain/targets";
-import { EXAMPLE_COMPONENTS, HEADERS, SPREADSHEET_NAME } from "../schema";
+import { EXAMPLE_COMPONENTS, HEADERS, SHEET_NAMES, SPREADSHEET_NAME } from "../schema";
 import { FakeSheetsBackend } from "./fake-backend";
 import { isRetryableGoogleError, withRetry } from "./retry";
 import { GoogleSheetsStorage } from "./sheets-storage";
@@ -263,5 +263,137 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
       note: "",
     });
     expect(await store.listRebalanceHistory()).toHaveLength(1);
+  });
+
+  it("keeps sheet rows in the same order as the app tables", async () => {
+    const backend = new FakeSheetsBackend();
+    const id = await backend.createSpreadsheet(SPREADSHEET_NAME, [...SHEET_NAMES]);
+    for (const sheet of SHEET_NAMES) {
+      await backend.writeSheet(id, sheet, HEADERS[sheet], []);
+    }
+    await backend.writeSheet(id, "Components", HEADERS.Components, [
+      {
+        name: "Zebra",
+        type: "etf",
+        ticker: "Z",
+        currency: "EUR",
+        broker: "",
+        target_percent: "10",
+        fractional: "FALSE",
+        group: "",
+      },
+      {
+        name: "TVBETETF",
+        type: "etf",
+        ticker: "TVBETETF.RO",
+        currency: "RON",
+        broker: "",
+        target_percent: "20",
+        fractional: "FALSE",
+        group: "Equities",
+      },
+      {
+        name: "Bitcoin",
+        type: "crypto",
+        ticker: "bitcoin",
+        currency: "USD",
+        broker: "",
+        target_percent: "70",
+        fractional: "TRUE",
+        group: "Crypto",
+      },
+    ]);
+    await backend.writeSheet(id, "Transactions", HEADERS.Transactions, [
+      {
+        date: "2024-03-01",
+        component: "Bitcoin",
+        units: "1",
+        price: "2",
+        currency: "USD",
+        note: "later",
+      },
+      {
+        date: "2024-01-01",
+        component: "TVBETETF",
+        units: "3",
+        price: "4",
+        currency: "RON",
+        note: "other",
+      },
+      {
+        date: "2024-01-15",
+        component: "Bitcoin",
+        units: "1",
+        price: "2",
+        currency: "USD",
+        note: "earlier",
+      },
+    ]);
+    await backend.writeSheet(id, "Prices", HEADERS.Prices, [
+      {
+        component: "TVBETETF",
+        last_price: "1",
+        currency: "RON",
+        price_eur: "1",
+        source: "test",
+        updated_at: "2024-01-01T00:00:00Z",
+        status: "ok",
+      },
+      {
+        component: "Bitcoin",
+        last_price: "2",
+        currency: "USD",
+        price_eur: "2",
+        source: "test",
+        updated_at: "2024-01-01T00:00:00Z",
+        status: "ok",
+      },
+    ]);
+    await backend.writeSheet(id, "PriceHistory", HEADERS.PriceHistory, [
+      { date: "2024-02-01", component: "Bitcoin", value_eur: "2", total_eur: "3" },
+      { date: "2024-01-01", component: "TVBETETF", value_eur: "1", total_eur: "1" },
+    ]);
+    await backend.writeSheet(id, "RebalanceHistory", HEADERS.RebalanceHistory, [
+      { date: "2024-05-01", deposit_eur: "1", plan_json: "[]", leftover_eur: "0", note: "new" },
+      { date: "2024-01-01", deposit_eur: "1", plan_json: "[]", leftover_eur: "0", note: "old" },
+    ]);
+
+    const store = new GoogleSheetsStorage({ backend, spreadsheetId: id });
+    await store.ensureReady();
+
+    expect((await backend.readRows(id, "Components")).map((row) => row.name)).toEqual([
+      "Bitcoin",
+      "TVBETETF",
+      "Zebra",
+    ]);
+    expect(
+      (await backend.readRows(id, "Transactions")).map((row) => `${row.note}:${row.component}`),
+    ).toEqual(["earlier:Bitcoin", "later:Bitcoin", "other:TVBETETF"]);
+    expect((await backend.readRows(id, "Prices")).map((row) => row.component)).toEqual([
+      "Bitcoin",
+      "TVBETETF",
+    ]);
+    expect(
+      (await backend.readRows(id, "PriceHistory")).map((row) => row.date),
+    ).toEqual(["2024-01-01", "2024-02-01"]);
+    expect(
+      (await backend.readRows(id, "RebalanceHistory")).map((row) => row.note),
+    ).toEqual(["old", "new"]);
+
+    await store.appendTransaction({
+      date: "2024-02-01",
+      component: "Alpha",
+      units: 3,
+      price: 1,
+      currency: "EUR",
+      note: "inserted",
+    });
+    expect((await backend.readRows(id, "Transactions")).map((row) => row.component)).toEqual([
+      "Alpha",
+      "Bitcoin",
+      "Bitcoin",
+      "TVBETETF",
+    ]);
+    expect((await store.listTransactions()).find((tx) => tx.note === "earlier")?.units).toBe(1);
   });
 });

@@ -35,6 +35,7 @@ import {
 } from "../mappers";
 import type { Storage } from "../types";
 import type { SheetsBackend } from "./backend";
+import { sheetRowsInOrder, sortSheetRows } from "../sheet-order";
 import { WriteQueue } from "./write-queue";
 
 export interface GoogleSheetsStorageOptions {
@@ -52,6 +53,7 @@ export class GoogleSheetsStorage implements Storage {
   private readonly queue: WriteQueue;
   private spreadsheetId: string | null = null;
   private ready = false;
+  private orderNormalized = false;
 
   constructor(options: GoogleSheetsStorageOptions) {
     this.backend = options.backend;
@@ -79,6 +81,7 @@ export class GoogleSheetsStorage implements Storage {
   async ensureReady(): Promise<void> {
     if (this.ready && this.spreadsheetId) {
       await this.validateSchema(this.spreadsheetId);
+      await this.normalizeRowOrder(this.spreadsheetId);
       return;
     }
 
@@ -98,6 +101,7 @@ export class GoogleSheetsStorage implements Storage {
 
     this.spreadsheetId = id;
     this.ready = true;
+    await this.normalizeRowOrder(id);
   }
 
   async listComponents(): Promise<Component[]> {
@@ -199,7 +203,10 @@ export class GoogleSheetsStorage implements Storage {
       id,
       "Components",
       HEADERS.Components,
-      EXAMPLE_COMPONENTS.map((r) => ({ ...r })),
+      sortSheetRows(
+        "Components",
+        EXAMPLE_COMPONENTS.map((r) => ({ ...r })),
+      ),
     );
 
     const settingsRows = SETTINGS_KEYS.map((key) => ({
@@ -249,6 +256,21 @@ export class GoogleSheetsStorage implements Storage {
     return this.backend.readRows(this.requireId(), sheet);
   }
 
+  /**
+   * Rewrite tabs whose row order differs from the app tables.
+   * Cell values are moved, not regenerated. Runs once per process.
+   */
+  private async normalizeRowOrder(id: string): Promise<void> {
+    if (this.orderNormalized) return;
+    for (const sheet of SHEET_NAMES) {
+      if (sheet === "Settings") continue;
+      const rows = await this.backend.readRows(id, sheet);
+      if (sheetRowsInOrder(sheet, rows)) continue;
+      await this.backend.writeSheet(id, sheet, HEADERS[sheet], sortSheetRows(sheet, rows));
+    }
+    this.orderNormalized = true;
+  }
+
   private async replace(
     sheet: SheetName,
     rows: Record<string, string>[],
@@ -256,8 +278,9 @@ export class GoogleSheetsStorage implements Storage {
   ): Promise<void> {
     await this.ensureReady();
     const id = this.requireId();
+    const sorted = sortSheetRows(sheet, rows);
     await this.queue.run(description, async () => {
-      await this.backend.writeSheet(id, sheet, HEADERS[sheet], rows);
+      await this.backend.writeSheet(id, sheet, HEADERS[sheet], sorted);
     });
   }
 
@@ -268,8 +291,10 @@ export class GoogleSheetsStorage implements Storage {
   ): Promise<void> {
     await this.ensureReady();
     const id = this.requireId();
+    const existing = await this.backend.readRows(id, sheet);
+    const sorted = sortSheetRows(sheet, [...existing, ...rows]);
     await this.queue.run(description, async () => {
-      await this.backend.appendRows(id, sheet, HEADERS[sheet], rows);
+      await this.backend.writeSheet(id, sheet, HEADERS[sheet], sorted);
     });
   }
 }

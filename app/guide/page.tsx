@@ -78,7 +78,7 @@ export default function GuidePage() {
               <MenuRow
                 href="/rebalance"
                 label="Rebalance"
-                purpose="Main tool: enter a deposit amount, get a buy plan (EUR and approximate units). Save, copy, or export the plan."
+                purpose="Main tool: enter a deposit amount, get a buy plan in your base currency (price, amount, and units). Save, copy, or export the plan."
               />
               <MenuRow
                 href="/components"
@@ -137,7 +137,7 @@ export default function GuidePage() {
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--muted)]">
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">name</strong>{" "}
-                  — display name, also used to match transactions
+                  — unique display name, also used to match transactions (renaming a component leaves existing transactions under the old name and triggers a warning)
                 </li>
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">type</strong>{" "}
@@ -175,7 +175,8 @@ export default function GuidePage() {
               </ul>
             </li>
             <li>
-              Make sure target percents <strong className="font-medium text-[var(--foreground)]">sum to 100%</strong>.
+              Make sure every component has a unique name and non-negative target percents that{" "}
+              <strong className="font-medium text-[var(--foreground)]">sum to 100%</strong>.
               The app blocks saving otherwise.
             </li>
             <li>
@@ -300,22 +301,25 @@ export default function GuidePage() {
                 </tr>
               </thead>
               <tbody>
-                <SettingRow name="Base currency" meaning="RON, EUR, or USD." />
+                <SettingRow
+                  name="Base currency"
+                  meaning="RON, EUR, or USD. Changing it clears cached prices — refresh prices on the Dashboard before rebalancing."
+                />
                 <SettingRow
                   name="Default monthly deposit"
-                  meaning="Prefills the Rebalance amount."
+                  meaning="Prefills the Rebalance amount in your base currency."
                 />
                 <SettingRow
                   name="Schedule day and time"
-                  meaning="When the app can auto-run a plan and notify you."
+                  meaning="When the app can auto-run a plan (day 1–28, HH:MM) and notify you."
                 />
                 <SettingRow
                   name="Minimum order size"
-                  meaning="Tiny buy amounts are skipped and added to the largest gap."
+                  meaning="Orders below this threshold (including after whole-share rounding) are skipped and redistributed across remaining underweight holdings."
                 />
                 <SettingRow
                   name="Bitcoin boost rule"
-                  meaning="Optional. Increases Bitcoin’s share of the deposit when price is below its 200-day average."
+                  meaning="Optional. Increases Bitcoin’s share of the deposit when price is below its 200-day average. Thresholds are decimals between 0 and 1 (e.g. 0.15 for 15%). Only applies to explicit Bitcoin tickers/names, and also runs on scheduled rebalances."
                 />
                 <SettingRow
                   name="Notification channel"
@@ -353,21 +357,28 @@ export default function GuidePage() {
               <strong className="font-medium text-[var(--foreground)]">
                 Refresh prices
               </strong>
-              . Confirm nothing important is stuck on <Code>error</Code>.
+              . Every held or non-zero-target component needs a valid price before rebalancing (stale prices are allowed with a warning; <Code>error</Code> prices block calculation until refreshed or entered manually).
             </li>
             <li>
               Open <PageLink href="/rebalance">Rebalance</PageLink>. Confirm or
-              edit the deposit amount in EUR. If Bitcoin boost is enabled, the
-              200-day average field needs a value for the rule to apply. Click{" "}
+              edit the deposit amount in your base currency. If Bitcoin boost is
+              enabled, the 200-day average is auto-filled from the latest price
+              refresh (you can override it manually if needed). Click{" "}
               <strong className="font-medium text-[var(--foreground)]">
                 Calculate now
               </strong>
               .
             </li>
             <li>
-              Read the buy plan. For each component: amount in EUR, approximate
-              units, resulting % vs target, and leftover cash when whole shares
-              are required.
+              Read the buy plan. New money is allocated using water-filling so
+              already-overweight holdings are never bought, and leftover cash
+              from whole-share rounding is redistributed to underweight holdings
+              without pushing satisfied positions over target. For each
+              component you see price, buy amount, units, resulting % of the new
+              invested total (summing to 100%), target %, and any uninvested
+              leftover cash. If a ticker is held across multiple brokers, use
+              the <strong className="font-medium text-[var(--foreground)]">Buy at</strong>{" "}
+              selector to pick which lot (and fractional setting) to buy with.
             </li>
             <li>
               Execute at your broker. Place the buys yourself. The app does not
@@ -409,9 +420,10 @@ export default function GuidePage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Allow notifications in the browser when prompted.</li>
             <li>
-              At that day and time the app can run the default deposit
-              calculation, save it to history, and queue a browser notification
-              with the buy summary.
+              At that day and time the app refreshes prices (including the
+              Bitcoin 200-day average), runs the default deposit calculation
+              with the Bitcoin boost rule if enabled, saves it to history, and
+              queues a browser notification with the buy summary.
             </li>
             <li>
               You can trigger the same path with{" "}

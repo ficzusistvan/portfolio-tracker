@@ -11,7 +11,7 @@ All of your data lives in a Google Sheet named **`portfolio-tracker`**. You can 
 | Menu | Purpose |
 |------|---------|
 | **Dashboard** | Portfolio overview: total value, current vs target allocation, charts, and a detailed table. Refresh live prices here. |
-| **Rebalance** | Main tool: enter a deposit amount, get a buy plan (EUR and approximate units). Save / copy / export the plan. |
+| **Rebalance** | Main tool: enter a deposit amount, get a buy plan in your base currency (price, amount, and units). Save / copy / export the plan. |
 | **Components** | Define what you invest in (ETFs, stocks, crypto, etc.) and each **target %**. Targets must sum to 100%. |
 | **Transactions** | Ledger of purchases. Your holdings = the sum of units per component. |
 | **Settings** | Default deposit, schedule, min order size, Bitcoin boost rule, notifications, Google connection. |
@@ -42,15 +42,15 @@ On **Components** (or the sheet’s **Components** tab):
 
 1. Edit or replace the example rows with your real holdings.
 2. For each row set:
-   - **name** — display name (also used to match transactions)
+   - **name** — unique display name (also used to match transactions; renaming a component leaves older transactions orphaned and triggers a warning)
    - **type** — `etf`, `stock`, `index_fund`, or `crypto`
    - **ticker** — Yahoo Finance symbol for ETFs/stocks (e.g. `IWDA.AS`), CoinGecko id for crypto (e.g. `bitcoin`)
    - **currency** — trading currency of the price quote
    - **broker** — free text (optional)
    - **group** — optional sleeve, such as Equities or Crypto. Shared groups are totaled on the dashboard.
-   - **target %** — desired weight. Components with the same ticker share this weight, and it is counted once.
+   - **target %** — desired weight (`0%` or higher). Components with the same ticker share this weight, and it is counted once.
    - **fractional** — on for crypto (and any asset you can buy in fractions)
-3. Make sure target percents **sum to 100%**. The app blocks saving otherwise.
+3. Make sure every component has a unique name and non-negative target percents that **sum to 100%**. The app blocks saving otherwise.
 4. Click **Save**.
 
 ### 3. Enter what you already own
@@ -95,11 +95,11 @@ Fix wrong tickers on **Components**, then refresh again.
 
 | Setting | Meaning |
 |---------|---------|
-| Base currency | Usually `EUR` |
-| Default monthly deposit | Prefills the Rebalance amount |
-| Schedule day + time | When the app can auto-run a plan and notify you |
-| Minimum order size | Tiny buy amounts are skipped and added to the largest gap |
-| Bitcoin boost rule | Optional: increase Bitcoin’s share of the deposit when price is below its 200-day average |
+| Base currency | `EUR`, `USD`, or `RON`. Changing it invalidates cached prices — refresh prices on the Dashboard before rebalancing |
+| Default monthly deposit | Prefills the Rebalance amount in your base currency |
+| Schedule day + time | When the app can auto-run a plan (day `1`–`28`, `HH:MM`) and notify you |
+| Minimum order size | Orders below this amount (including after whole-share rounding) are skipped and redistributed across remaining underweight holdings |
+| Bitcoin boost rule | Optional: increase Bitcoin’s share of the deposit when price is below its 200-day average. Thresholds are decimals between `0` and `1` (e.g. `0.15` for 15%). Only applies to explicit Bitcoin tickers/names and also runs on scheduled rebalances |
 | Notification channel | `browser` to allow browser notifications for scheduled plans |
 
 Save when done.
@@ -122,15 +122,15 @@ If totals look wrong, recheck **units** on Transactions and **prices** after ref
 ### Monthly investing (typical flow)
 
 1. **Dashboard → Refresh prices**  
-   Confirm nothing important is stuck on `error`.
+   Every held or non-zero-target component needs a valid price before rebalancing (stale prices show a warning; `error` prices block rebalancing until refreshed or entered manually).
 
 2. **Rebalance**  
-   - Confirm or edit the deposit amount (EUR).  
-   - If Bitcoin boost is enabled, you may need the 200-day average field filled for the rule to apply.  
+   - Confirm or edit the deposit amount (in your base currency).  
+   - If Bitcoin boost is enabled, the 200-day average is auto-filled from the latest price refresh (you can still override it manually).  
    - Click **Calculate now**.
 
 3. **Read the buy plan**  
-   For each component: amount in EUR, approximate units, resulting % vs target, leftover cash (when whole shares are required).
+   New money is allocated with water-filling so already-overweight holdings are never bought, and leftover cash from whole-share rounding is redistributed to underweight holdings without pushing satisfied positions over target. For each component you see price, buy amount, units, resulting % of the new invested total (summing to 100%), target %, and any uninvested leftover cash. When a ticker is held across multiple brokers, use the **Buy at** selector to choose which lot (and fractional setting) to buy with.
 
 4. **Execute at your broker**  
    Place the buys yourself. The app does not connect to brokers or place orders.
@@ -151,7 +151,7 @@ If totals look wrong, recheck **units** on Transactions and **prices** after ref
 If you set a day/time and `notify_channel = browser`:
 
 - Allow notifications in the browser when prompted.
-- On that day/time the app can run the default deposit calculation, save it to history, and queue a browser notification with the buy summary.
+- On that day/time the app refreshes prices (including the Bitcoin 200-day average), runs the default deposit calculation with the Bitcoin boost rule if enabled, saves it to history, and queues a browser notification with the buy summary.
 - You can also trigger the same path with **Calculate now** or the scheduled API when needed.
 
 Keep the app reachable (e.g. always-on Pi/Docker, or open the site around the scheduled time on Vercel — serverless cron behavior depends on how you host it).

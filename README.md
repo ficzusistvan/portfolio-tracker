@@ -22,9 +22,9 @@ Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) i
 
 - Components with target weights (must sum to 100%)
 - Holdings from a Transactions ledger (fractional units supported)
-- Price refresh (Yahoo Finance for ETFs/stocks, CoinGecko for crypto) + FX to EUR
+- Price refresh (Yahoo Finance for ETFs/stocks, CoinGecko for crypto) + FX to your base currency
 - Dashboard with allocation table, donut charts, value history
-- Rebalance calculator (gap-based, min order, whole/fractional units, optional Bitcoin boost)
+- Rebalance calculator (water-filling allocation, min order enforcement, whole/fractional units with leftover redistribution, shared-ticker venue selection, optional Bitcoin boost)
 - Save plan to history / copy text / export CSV (does **not** auto-write purchases)
 - Monthly schedule + browser notifications
 - Optional `APP_PASSWORD` gate for home-network use

@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import type { GroupAllocation } from "@/src/domain/groups";
 import type { AllocationRow, Component, PriceQuote, Settings } from "@/src/domain/types";
 
 export interface PortfolioResponse {
   components: Component[];
   allocation: AllocationRow[];
+  groups: GroupAllocation[];
   prices: PriceQuote[];
   settings: Settings;
   totalValueEur: number;

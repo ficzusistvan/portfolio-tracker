@@ -21,6 +21,7 @@ export const HEADERS = {
     "broker",
     "target_percent",
     "fractional",
+    "group",
   ],
   Transactions: [
     "date",
@@ -99,6 +100,7 @@ export const EXAMPLE_COMPONENTS = [
     broker: "",
     target_percent: "25",
     fractional: "FALSE",
+    group: "Equities",
   },
   {
     name: "iShares Core MSCI World",
@@ -108,6 +110,7 @@ export const EXAMPLE_COMPONENTS = [
     broker: "",
     target_percent: "25",
     fractional: "FALSE",
+    group: "Equities",
   },
   {
     name: "iShares Core MSCI EM IMI",
@@ -117,6 +120,7 @@ export const EXAMPLE_COMPONENTS = [
     broker: "",
     target_percent: "25",
     fractional: "FALSE",
+    group: "Equities",
   },
   {
     name: "TVBETETF",
@@ -126,6 +130,7 @@ export const EXAMPLE_COMPONENTS = [
     broker: "",
     target_percent: "10",
     fractional: "FALSE",
+    group: "Equities",
   },
   {
     name: "Bitcoin",
@@ -135,6 +140,7 @@ export const EXAMPLE_COMPONENTS = [
     broker: "",
     target_percent: "15",
     fractional: "TRUE",
+    group: "Crypto",
   },
 ] as const;
 
@@ -189,4 +195,27 @@ export function validateHeaders(
 
 function normalizeHeader(value: string): string {
   return value.trim().toLowerCase();
+}
+
+/**
+ * Sheets created before a column was added have a shorter header row that still
+ * matches the start of the expected headers. Those columns can be appended.
+ * A renamed column is not an upgrade — the caller must keep rejecting it.
+ */
+export function sheetsMissingTrailingColumns(
+  found: Partial<Record<SheetName, string[]>>,
+): SheetName[] {
+  const sheets: SheetName[] = [];
+  for (const sheet of SHEET_NAMES) {
+    const expected = HEADERS[sheet];
+    const actual = found[sheet];
+    if (!actual || actual.length === 0 || actual.length >= expected.length) {
+      continue;
+    }
+    const prefixMatches = expected
+      .slice(0, actual.length)
+      .every((header, index) => normalizeHeader(actual[index] ?? "") === header);
+    if (prefixMatches) sheets.push(sheet);
+  }
+  return sheets;
 }

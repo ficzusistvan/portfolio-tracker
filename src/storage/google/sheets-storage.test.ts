@@ -109,6 +109,40 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
     expect(txs[0].note).toBe("keep me");
   });
 
+  it("appends a missing group column without dropping existing components", async () => {
+    const backend = new FakeSheetsBackend();
+    const id = await backend.createSpreadsheet(SPREADSHEET_NAME, [
+      "Components",
+      "Transactions",
+      "Prices",
+      "PriceHistory",
+      "Settings",
+      "RebalanceHistory",
+    ]);
+    const legacyHeaders = HEADERS.Components.filter((header) => header !== "group");
+    await backend.writeSheet(id, "Components", legacyHeaders, [
+      {
+        name: "Bitcoin",
+        type: "crypto",
+        ticker: "bitcoin",
+        currency: "USD",
+        broker: "",
+        target_percent: "100",
+        fractional: "TRUE",
+      },
+    ]);
+
+    const store = new GoogleSheetsStorage({ backend, spreadsheetId: id });
+    await store.ensureReady();
+
+    const headers = await backend.getHeaders(id, ["Components"]);
+    expect(headers.Components).toEqual([...HEADERS.Components]);
+    const components = await store.listComponents();
+    expect(components).toEqual([
+      expect.objectContaining({ name: "Bitcoin", targetPercent: 100, group: "" }),
+    ]);
+  });
+
   it("rejects renamed headers instead of guessing", async () => {
     const backend = new FakeSheetsBackend();
     const id = await backend.createSpreadsheet(SPREADSHEET_NAME, [

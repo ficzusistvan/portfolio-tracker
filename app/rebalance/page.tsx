@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { RebalancePlan } from "@/src/domain/types";
 import { formatPlanAsCsv, formatPlanAsText } from "@/src/domain/rebalance";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
@@ -13,6 +13,13 @@ export default function RebalancePage() {
   const [btcAvg, setBtcAvg] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const groupByName = useMemo(() => {
+    const groups = new Map<string, string>();
+    for (const component of data?.components ?? []) {
+      if (component.group) groups.set(component.name, component.group);
+    }
+    return groups;
+  }, [data?.components]);
 
   useEffect(() => {
     if (data && deposit === "") {
@@ -191,6 +198,11 @@ export default function RebalancePage() {
                 <div className="flex items-start justify-between gap-3">
                   <p className="min-w-0 font-medium">
                     {line.component}
+                    {groupByName.get(line.component) && (
+                      <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
+                        {groupByName.get(line.component)}
+                      </span>
+                    )}
                     {line.skippedForMinOrder && (
                       <span className="mt-0.5 block text-xs font-normal text-[var(--over)]">
                         skipped (min order)
@@ -238,6 +250,11 @@ export default function RebalancePage() {
                   >
                     <td className="px-3 py-2.5">
                       {line.component}
+                      {groupByName.get(line.component) && (
+                        <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                          {groupByName.get(line.component)}
+                        </span>
+                      )}
                       {line.skippedForMinOrder && (
                         <span className="ml-2 text-xs text-[var(--over)]">
                           skipped (min order)

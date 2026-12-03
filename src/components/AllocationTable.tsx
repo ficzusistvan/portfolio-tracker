@@ -36,6 +36,9 @@ export function AllocationTable({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium">{row.component}</p>
+                  {row.group && (
+                    <p className="text-xs text-[var(--muted)]">{row.group}</p>
+                  )}
                   {status && status !== "ok" && (
                     <p className="text-xs text-[var(--danger)]">price: {status}</p>
                   )}
@@ -117,6 +120,9 @@ export function AllocationTable({
               >
                 <td className="px-3 py-2.5">
                   <div className="font-medium">{row.component}</div>
+                  {row.group && (
+                    <div className="text-xs text-[var(--muted)]">{row.group}</div>
+                  )}
                   {status && status !== "ok" && (
                     <div className="text-xs text-[var(--danger)]">
                       price: {status}

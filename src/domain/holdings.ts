@@ -1,3 +1,4 @@
+import { normalizeGroupName } from "./groups";
 import type { Component, Holding, PriceQuote, Transaction } from "./types";
 
 /** Units owned per component = sum of transaction units. */
@@ -29,6 +30,7 @@ export function buildHoldings(
       targetPercent: c.targetPercent,
       fractional: c.fractional,
       type: c.type,
+      group: normalizeGroupName(c.group),
     };
   });
 }

@@ -1,4 +1,5 @@
 import { buildAllocation } from "@/src/domain/allocation";
+import { buildGroupAllocation, type GroupAllocation } from "@/src/domain/groups";
 import { buildHoldings, totalValueEur } from "@/src/domain/holdings";
 import { sortByName } from "@/src/domain/sort";
 import { targetsSumTo100 } from "@/src/domain/targets";
@@ -16,6 +17,7 @@ export interface PortfolioSnapshot {
   components: Component[];
   holdings: Holding[];
   allocation: AllocationRow[];
+  groups: GroupAllocation[];
   prices: PriceQuote[];
   settings: Settings;
   totalValueEur: number;
@@ -52,6 +54,7 @@ export async function loadPortfolioSnapshot(
     components: namedComponents,
     holdings,
     allocation,
+    groups: buildGroupAllocation(allocation),
     prices,
     settings,
     totalValueEur: totalValueEur(holdings),

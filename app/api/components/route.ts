@@ -1,4 +1,5 @@
 import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
+import { normalizeGroupName } from "@/src/domain/groups";
 import type { Component } from "@/src/domain/types";
 import { assertTargetsSumTo100 } from "@/src/domain/targets";
 import { getStorage, jsonError, jsonOk } from "@/src/server/services";
@@ -19,6 +20,7 @@ export async function PUT(request: Request) {
     }
     const normalized = components.map((component) => ({
       ...component,
+      group: normalizeGroupName(component.group),
       currency: parseCurrency(
         component.currency,
         `Currency for ${component.name || "a component"}`,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AllocationCharts } from "@/src/components/AllocationCharts";
 import { AllocationTable } from "@/src/components/AllocationTable";
+import { GroupAllocation } from "@/src/components/GroupAllocation";
 import { ValueChart } from "@/src/components/ValueChart";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import { compareNames } from "@/src/domain/sort";
@@ -117,6 +118,7 @@ export default function DashboardPage() {
         </p>
       </section>
 
+      <GroupAllocation groups={data.groups ?? []} />
       <AllocationCharts rows={data.allocation} />
       <ValueChart data={data.valueHistory} />
       <AllocationTable

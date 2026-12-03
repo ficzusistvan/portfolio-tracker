@@ -36,6 +36,7 @@ function holding(
     priceEur,
     fractional: false,
     type: "etf",
+    group: "",
     ...rest,
     valueEur: valueOverride ?? units * priceEur,
   };
@@ -125,6 +126,7 @@ describe("holdings from transactions", () => {
         ticker: "IWDA.AS",
         currency: "EUR",
         broker: "",
+        group: "",
         targetPercent: 100,
         fractional: false,
       },

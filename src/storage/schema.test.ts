@@ -8,6 +8,7 @@ import {
   HEADERS,
   SchemaValidationError,
   SHEET_NAMES,
+  sheetsMissingTrailingColumns,
   validateHeaders,
 } from "./schema";
 import { rowToComponent, settingsFromKeyValues } from "./mappers";
@@ -34,6 +35,17 @@ describe("schema validation", () => {
       const err = e as SchemaValidationError;
       expect(err.details.some((d) => d.includes('expected "name"'))).toBe(true);
     }
+  });
+
+  it("treats a missing trailing column as an upgrade, not a renamed header", () => {
+    const found = Object.fromEntries(
+      SHEET_NAMES.map((name) => [name, [...HEADERS[name]]]),
+    ) as Record<string, string[]>;
+    found.Components = HEADERS.Components.slice(0, -1);
+    expect(sheetsMissingTrailingColumns(found)).toEqual(["Components"]);
+
+    found.Components = ["asset", ...HEADERS.Components.slice(1, -1)];
+    expect(sheetsMissingTrailingColumns(found)).toEqual([]);
   });
 
   it("errors when a sheet is missing", () => {
@@ -150,5 +162,10 @@ describe("example seed", () => {
   it("maps example rows to components that sum to 100%", () => {
     const components = EXAMPLE_COMPONENTS.map((r) => rowToComponent({ ...r }));
     expect(targetsSumTo100(components)).toBe(true);
+    expect(components.find((c) => c.name === "Bitcoin")?.group).toBe("Crypto");
+    const equityTargets = components
+      .filter((c) => c.group === "Equities")
+      .reduce((sum, c) => sum + c.targetPercent, 0);
+    expect(equityTargets).toBe(85);
   });
 });

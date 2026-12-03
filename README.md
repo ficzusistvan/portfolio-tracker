@@ -90,7 +90,7 @@ If Google ever invalidates the refresh token, authorize again and update the Ver
 
 | Tab | Columns |
 |---|---|
-| Components | name, type, ticker, currency, broker, target_percent, fractional |
+| Components | name, type, ticker, currency, broker, target_percent, fractional, group |
 | Transactions | date, component, units, price, currency, fees, note |
 | Prices | component, last_price, currency, price_eur, source, updated_at, status |
 | PriceHistory | date, component, value_eur, total_eur |

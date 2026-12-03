@@ -47,6 +47,7 @@ On **Components** (or the sheet’s **Components** tab):
    - **ticker** — Yahoo Finance symbol for ETFs/stocks (e.g. `IWDA.AS`), CoinGecko id for crypto (e.g. `bitcoin`)
    - **currency** — trading currency of the price quote
    - **broker** — free text (optional)
+   - **group** — optional sleeve, such as Equities or Crypto. Shared groups are totaled on the dashboard. Each component still has its own target.
    - **target %** — desired weight
    - **fractional** — on for crypto (and any asset you can buy in fractions)
 3. Make sure target percents **sum to 100%**. The app blocks saving otherwise.

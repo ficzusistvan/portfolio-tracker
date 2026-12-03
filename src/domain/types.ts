@@ -10,6 +10,8 @@ export interface Component {
   ticker: string;
   currency: string;
   broker: string;
+  /** Sleeve label such as "Equities". Empty means ungrouped. */
+  group: string;
   targetPercent: number;
   fractional: boolean;
 }
@@ -70,10 +72,12 @@ export interface Holding {
   targetPercent: number;
   fractional: boolean;
   type: ComponentType;
+  group: string;
 }
 
 export interface AllocationRow {
   component: string;
+  group: string;
   units: number;
   priceEur: number;
   valueEur: number;

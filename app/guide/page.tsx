@@ -159,6 +159,12 @@ export default function GuidePage() {
                   — free text, optional
                 </li>
                 <li>
+                  <strong className="font-medium text-[var(--foreground)]">group</strong>{" "}
+                  — optional sleeve, such as Equities or Crypto. Components that
+                  share a group are totaled on the dashboard. Each component
+                  still has its own target.
+                </li>
+                <li>
                   <strong className="font-medium text-[var(--foreground)]">target %</strong>{" "}
                   — desired weight
                 </li>
@@ -326,6 +332,7 @@ export default function GuidePage() {
           <p>You should see:</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>Total portfolio value</li>
+            <li>Group totals, when any component has a group</li>
             <li>Current % vs target %</li>
             <li>Underweight rows in green and overweight rows in red</li>
             <li>Donut charts for current vs target</li>

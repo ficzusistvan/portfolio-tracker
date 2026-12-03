@@ -13,6 +13,7 @@ import {
   SETTINGS_KEYS,
   SHEET_NAMES,
   SPREADSHEET_NAME,
+  sheetsMissingTrailingColumns,
   type SettingsKey,
   type SheetName,
   validateHeaders,
@@ -213,7 +214,20 @@ export class GoogleSheetsStorage implements Storage {
   }
 
   private async validateSchema(id: string): Promise<void> {
-    const headers = await this.backend.getHeaders(id, [...SHEET_NAMES]);
+    let headers = await this.backend.getHeaders(id, [...SHEET_NAMES]);
+    const upgrades = sheetsMissingTrailingColumns(headers);
+    for (const sheet of upgrades) {
+      const rows = await this.backend.readRows(id, sheet);
+      await this.backend.writeSheet(
+        id,
+        sheet,
+        HEADERS[sheet],
+        rows.map(canonicalizeRow),
+      );
+    }
+    if (upgrades.length > 0) {
+      headers = await this.backend.getHeaders(id, [...SHEET_NAMES]);
+    }
     validateHeaders(headers);
   }
 
@@ -252,4 +266,14 @@ export class GoogleSheetsStorage implements Storage {
       await this.backend.appendRows(id, sheet, HEADERS[sheet], rows);
     });
   }
+}
+
+/** Header cells are matched case-insensitively, so rewrite keys in that form. */
+function canonicalizeRow(row: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(row)) {
+    const header = key.trim().toLowerCase();
+    if (header) out[header] = value;
+  }
+  return out;
 }

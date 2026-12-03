@@ -21,6 +21,14 @@ describe("loadPortfolioSnapshot", () => {
     expect(snapshot.allocation.map((row) => row.component)).toEqual(
       snapshot.components.map((component) => component.name),
     );
+    expect(snapshot.groups.map((group) => group.group)).toEqual([
+      "Crypto",
+      "Equities",
+    ]);
+    expect(snapshot.groups.find((group) => group.group === "Equities")).toMatchObject({
+      targetPercent: 85,
+      componentCount: 4,
+    });
   });
 
   it("sorts components by name even when storage order differs", async () => {

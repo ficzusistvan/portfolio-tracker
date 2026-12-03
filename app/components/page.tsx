@@ -2,6 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
+import {
+  buildGroupAllocation,
+  groupSectionKey,
+  normalizeGroupName,
+} from "@/src/domain/groups";
+import { compareNames } from "@/src/domain/sort";
 import type { Component, ComponentType } from "@/src/domain/types";
 import { sumTargetPercents, targetsSumTo100 } from "@/src/domain/targets";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
@@ -11,7 +17,7 @@ const TYPES: ComponentType[] = ["etf", "stock", "index_fund", "crypto"];
 type DraftComponent = Component & { id: string };
 
 function toDraft(component: Component): DraftComponent {
-  return { ...component, id: crypto.randomUUID() };
+  return { ...component, group: component.group ?? "", id: crypto.randomUUID() };
 }
 
 function blankComponent(): DraftComponent {
@@ -21,6 +27,7 @@ function blankComponent(): DraftComponent {
     ticker: "",
     currency: "EUR",
     broker: "",
+    group: "",
     targetPercent: 0,
     fractional: false,
   });
@@ -30,11 +37,57 @@ function withoutIds(rows: DraftComponent[]): Component[] {
   return rows.map(({ id: _id, ...component }) => component);
 }
 
+interface Section {
+  key: string;
+  label: string;
+  items: Array<{ row: DraftComponent; index: number }>;
+}
+
+function sectionsFor(
+  rows: DraftComponent[],
+  anchor: { index: number; group: string } | null,
+): Section[] {
+  const items = rows.map((row, index) => {
+    const source = anchor?.index === index ? anchor.group : row.group;
+    return {
+      row,
+      index,
+      key: groupSectionKey(source),
+      label: normalizeGroupName(source),
+    };
+  });
+  items.sort((a, b) => {
+    if (a.key === "" && b.key !== "") return 1;
+    if (b.key === "" && a.key !== "") return -1;
+    const byGroup = compareNames(a.label, b.label);
+    if (byGroup !== 0) return byGroup;
+    return compareNames(a.row.name, b.row.name);
+  });
+
+  const sections: Section[] = [];
+  for (const item of items) {
+    const last = sections[sections.length - 1];
+    if (!last || last.key !== item.key) {
+      sections.push({
+        key: item.key,
+        label: item.label || "Ungrouped",
+        items: [],
+      });
+    }
+    sections[sections.length - 1].items.push({ row: item.row, index: item.index });
+  }
+  return sections;
+}
+
 export default function ComponentsPage() {
   const { data, loading, error, reload } = usePortfolio();
   const [rows, setRows] = useState<DraftComponent[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [groupAnchor, setGroupAnchor] = useState<{
+    index: number;
+    group: string;
+  } | null>(null);
 
   useEffect(() => {
     if (data) setRows(data.components.map((c) => toDraft(c)));
@@ -42,6 +95,30 @@ export default function ComponentsPage() {
 
   const sum = useMemo(() => sumTargetPercents(rows), [rows]);
   const valid = targetsSumTo100(rows);
+  const sections = useMemo(
+    () => sectionsFor(rows, groupAnchor),
+    [rows, groupAnchor],
+  );
+  const groupTotals = useMemo(
+    () =>
+      buildGroupAllocation(
+        rows.map((row) => ({
+          group: row.group,
+          valueEur: 0,
+          currentPercent: 0,
+          targetPercent: row.targetPercent,
+        })),
+      ),
+    [rows],
+  );
+  const knownGroups = useMemo(() => {
+    const names = new Set<string>();
+    for (const row of rows) {
+      const name = normalizeGroupName(row.group);
+      if (name) names.add(name);
+    }
+    return [...names].sort(compareNames);
+  }, [rows]);
 
   const update = (index: number, patch: Partial<Component>) => {
     setRows((prev) =>
@@ -80,109 +157,159 @@ export default function ComponentsPage() {
           Universe
         </p>
         <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Components</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Example seed data is editable. Targets must sum to 100%.
+        <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
+          Give components the same group to see that sleeve&apos;s combined
+          weight on the dashboard. Each component still has its own target, and
+          those targets must sum to 100%.
         </p>
       </section>
 
       <div className="rounded-md bg-[var(--accent-soft)] px-3 py-2 text-sm text-[var(--accent)]">
-        Example starting set (edit freely): S&amp;P 500 25%, MSCI World 25%, EM
-        25%, TVBETETF 10%, Bitcoin 15%.
+        Example starting set: Equities 85% (S&amp;P 500, World, EM, TVBETETF)
+        and Crypto 15% (Bitcoin).
       </div>
 
-      <ul className="space-y-3 lg:hidden">
-        {rows.map((row, index) => (
-          <li key={row.id} className="surface space-y-3 rounded p-3">
-            <label className="block text-sm">
-              Name
-              <input
-                className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                value={row.name}
-                onChange={(e) => update(index, { name: e.target.value })}
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm">
-                Type
-                <select
-                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                  value={row.type}
-                  onChange={(e) =>
-                    update(index, { type: e.target.value as ComponentType })
-                  }
-                >
-                  {TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm">
-                Ticker
-                <input
-                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                  value={row.ticker}
-                  onChange={(e) => update(index, { ticker: e.target.value })}
-                />
-              </label>
-              <label className="text-sm">
-                Currency
-                <CurrencySelect
-                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                  value={row.currency}
-                  onChange={(currency) => update(index, { currency })}
-                />
-              </label>
-              <label className="text-sm">
-                Broker
-                <input
-                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                  value={row.broker}
-                  onChange={(e) => update(index, { broker: e.target.value })}
-                />
-              </label>
-              <label className="text-sm">
-                Target %
-                <input
-                  type="number"
-                  className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-                  value={row.targetPercent}
-                  onChange={(e) =>
-                    update(index, { targetPercent: Number(e.target.value) })
-                  }
-                />
-              </label>
-              <label className="flex items-center gap-2 self-end pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4"
-                  checked={row.fractional}
-                  onChange={(e) =>
-                    update(index, { fractional: e.target.checked })
-                  }
-                />
-                Fractional
-              </label>
-            </div>
-            <button
-              type="button"
-              className="text-sm text-[var(--danger)]"
-              onClick={() =>
-                setRows((prev) => prev.filter((_, i) => i !== index))
-              }
+      {groupTotals.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {groupTotals.map((group) => (
+            <li
+              key={group.group}
+              className="rounded-md bg-[var(--background-accent)] px-2.5 py-1 text-sm"
             >
-              Remove
-            </button>
-          </li>
+              <span className="font-medium">{group.group}</span>{" "}
+              <span className="tabular-nums text-[var(--muted)]">
+                {group.targetPercent.toFixed(2)}%
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <datalist id="component-groups">
+        {knownGroups.map((group) => (
+          <option key={group} value={group} />
         ))}
-      </ul>
+      </datalist>
+
+      <div className="space-y-5 lg:hidden">
+        {sections.map((section) => (
+          <section key={section.key || "ungrouped"} className="space-y-3">
+            <h2 className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
+              {section.label}
+            </h2>
+            <ul className="space-y-3">
+              {section.items.map(({ row, index }) => (
+                <li key={row.id} className="surface space-y-3 rounded p-3">
+                  <label className="block text-sm">
+                    Name
+                    <input
+                      className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                      value={row.name}
+                      onChange={(e) => update(index, { name: e.target.value })}
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="text-sm">
+                      Group
+                      <GroupInput
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.group}
+                        onChange={(group) => update(index, { group })}
+                        onFocus={() =>
+                          setGroupAnchor({ index, group: row.group })
+                        }
+                        onBlur={() =>
+                          setGroupAnchor((current) =>
+                            current?.index === index ? null : current,
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="text-sm">
+                      Type
+                      <select
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.type}
+                        onChange={(e) =>
+                          update(index, { type: e.target.value as ComponentType })
+                        }
+                      >
+                        {TYPES.map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="text-sm">
+                      Ticker
+                      <input
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.ticker}
+                        onChange={(e) => update(index, { ticker: e.target.value })}
+                      />
+                    </label>
+                    <label className="text-sm">
+                      Currency
+                      <CurrencySelect
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.currency}
+                        onChange={(currency) => update(index, { currency })}
+                      />
+                    </label>
+                    <label className="text-sm">
+                      Broker
+                      <input
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.broker}
+                        onChange={(e) => update(index, { broker: e.target.value })}
+                      />
+                    </label>
+                    <label className="text-sm">
+                      Target %
+                      <input
+                        type="number"
+                        className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
+                        value={row.targetPercent}
+                        onChange={(e) =>
+                          update(index, { targetPercent: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 self-end pb-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4"
+                        checked={row.fractional}
+                        onChange={(e) =>
+                          update(index, { fractional: e.target.checked })
+                        }
+                      />
+                      Fractional
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-sm text-[var(--danger)]"
+                    onClick={() =>
+                      setRows((prev) => prev.filter((_, i) => i !== index))
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
 
       <div className="surface hidden overflow-x-auto rounded lg:block">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-[var(--border)] text-[var(--muted)]">
             <tr>
               <th className="px-2 py-3 font-medium">Name</th>
+              <th className="px-2 py-3 font-medium">Group</th>
               <th className="px-2 py-3 font-medium">Type</th>
               <th className="px-2 py-3 font-medium">Ticker</th>
               <th className="px-2 py-3 font-medium">CCY</th>
@@ -193,82 +320,21 @@ export default function ComponentsPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, index) => (
-              <tr key={row.id} className="border-b border-[var(--border)]/70">
-                <td className="px-2 py-2">
-                  <input
-                    className="w-40 rounded border border-[var(--border)] px-2 py-1"
-                    value={row.name}
-                    onChange={(e) => update(index, { name: e.target.value })}
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <select
-                    className="rounded border border-[var(--border)] px-2 py-1"
-                    value={row.type}
-                    onChange={(e) =>
-                      update(index, { type: e.target.value as ComponentType })
-                    }
-                  >
-                    {TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </td>
-                <td className="px-2 py-2">
-                  <input
-                    className="w-28 rounded border border-[var(--border)] px-2 py-1"
-                    value={row.ticker}
-                    onChange={(e) => update(index, { ticker: e.target.value })}
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <CurrencySelect
-                    className="rounded border border-[var(--border)] px-2 py-1"
-                    value={row.currency}
-                    onChange={(currency) => update(index, { currency })}
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <input
-                    className="w-24 rounded border border-[var(--border)] px-2 py-1"
-                    value={row.broker}
-                    onChange={(e) => update(index, { broker: e.target.value })}
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <input
-                    type="number"
-                    className="w-20 rounded border border-[var(--border)] px-2 py-1"
-                    value={row.targetPercent}
-                    onChange={(e) =>
-                      update(index, { targetPercent: Number(e.target.value) })
-                    }
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <input
-                    type="checkbox"
-                    checked={row.fractional}
-                    onChange={(e) =>
-                      update(index, { fractional: e.target.checked })
-                    }
-                  />
-                </td>
-                <td className="px-2 py-2">
-                  <button
-                    type="button"
-                    className="text-xs text-[var(--danger)]"
-                    onClick={() =>
-                      setRows((prev) => prev.filter((_, i) => i !== index))
-                    }
-                  >
-                    Remove
-                  </button>
-                </td>
-              </tr>
+            {sections.map((section) => (
+              <SectionRows
+                key={section.key || "ungrouped"}
+                section={section}
+                update={update}
+                onFocusGroup={(index, group) => setGroupAnchor({ index, group })}
+                onBlurGroup={(index) =>
+                  setGroupAnchor((current) =>
+                    current?.index === index ? null : current,
+                  )
+                }
+                onRemove={(index) =>
+                  setRows((prev) => prev.filter((_, i) => i !== index))
+                }
+              />
             ))}
           </tbody>
         </table>
@@ -300,5 +366,140 @@ export default function ComponentsPage() {
 
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
     </div>
+  );
+}
+
+function SectionRows({
+  section,
+  update,
+  onFocusGroup,
+  onBlurGroup,
+  onRemove,
+}: {
+  section: Section;
+  update: (index: number, patch: Partial<Component>) => void;
+  onFocusGroup: (index: number, group: string) => void;
+  onBlurGroup: (index: number) => void;
+  onRemove: (index: number) => void;
+}) {
+  return (
+    <>
+      <tr className="border-b border-[var(--border)]/70 bg-[var(--background-accent)]">
+        <td
+          colSpan={9}
+          className="px-2 py-2 text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]"
+        >
+          {section.label}
+        </td>
+      </tr>
+      {section.items.map(({ row, index }) => (
+        <tr key={row.id} className="border-b border-[var(--border)]/70">
+          <td className="px-2 py-2">
+            <input
+              className="w-40 rounded border border-[var(--border)] px-2 py-1"
+              value={row.name}
+              onChange={(e) => update(index, { name: e.target.value })}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <GroupInput
+              className="w-28 rounded border border-[var(--border)] px-2 py-1"
+              value={row.group}
+              onChange={(group) => update(index, { group })}
+              onFocus={() => onFocusGroup(index, row.group)}
+              onBlur={() => onBlurGroup(index)}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <select
+              className="rounded border border-[var(--border)] px-2 py-1"
+              value={row.type}
+              onChange={(e) =>
+                update(index, { type: e.target.value as ComponentType })
+              }
+            >
+              {TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </td>
+          <td className="px-2 py-2">
+            <input
+              className="w-28 rounded border border-[var(--border)] px-2 py-1"
+              value={row.ticker}
+              onChange={(e) => update(index, { ticker: e.target.value })}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <CurrencySelect
+              className="rounded border border-[var(--border)] px-2 py-1"
+              value={row.currency}
+              onChange={(currency) => update(index, { currency })}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <input
+              className="w-24 rounded border border-[var(--border)] px-2 py-1"
+              value={row.broker}
+              onChange={(e) => update(index, { broker: e.target.value })}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <input
+              type="number"
+              className="w-20 rounded border border-[var(--border)] px-2 py-1"
+              value={row.targetPercent}
+              onChange={(e) =>
+                update(index, { targetPercent: Number(e.target.value) })
+              }
+            />
+          </td>
+          <td className="px-2 py-2">
+            <input
+              type="checkbox"
+              checked={row.fractional}
+              onChange={(e) => update(index, { fractional: e.target.checked })}
+            />
+          </td>
+          <td className="px-2 py-2">
+            <button
+              type="button"
+              className="text-xs text-[var(--danger)]"
+              onClick={() => onRemove(index)}
+            >
+              Remove
+            </button>
+          </td>
+        </tr>
+      ))}
+    </>
+  );
+}
+
+function GroupInput({
+  value,
+  className,
+  onChange,
+  onFocus,
+  onBlur,
+}: {
+  value: string;
+  className: string;
+  onChange: (value: string) => void;
+  onFocus: () => void;
+  onBlur: () => void;
+}) {
+  return (
+    <input
+      className={className}
+      list="component-groups"
+      value={value}
+      placeholder="Optional"
+      onChange={(e) => onChange(e.target.value)}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    />
   );
 }

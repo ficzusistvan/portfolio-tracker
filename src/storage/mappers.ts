@@ -10,6 +10,7 @@ import type {
   Settings,
   Transaction,
 } from "@/src/domain/types";
+import { normalizeGroupName } from "@/src/domain/groups";
 import { DEFAULT_SETTINGS, type SettingsKey } from "./schema";
 
 const COMPONENT_TYPES = new Set<ComponentType>([
@@ -51,6 +52,7 @@ export function rowToComponent(row: Record<string, string>): Component {
     ticker: (row.ticker ?? "").trim(),
     currency: (row.currency ?? "EUR").trim().toUpperCase(),
     broker: (row.broker ?? "").trim(),
+    group: normalizeGroupName(row.group),
     targetPercent: parseNumber(row.target_percent),
     fractional: parseBool(row.fractional),
   };
@@ -65,6 +67,7 @@ export function componentToRow(c: Component): Record<string, string> {
     broker: c.broker,
     target_percent: String(c.targetPercent),
     fractional: formatBool(c.fractional),
+    group: normalizeGroupName(c.group),
   };
 }
 

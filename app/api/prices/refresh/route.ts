@@ -1,8 +1,11 @@
 import { createPriceRefreshService } from "@/src/prices/factory";
 import { mergeWithPreviousPrices } from "@/src/prices/refresh";
 import { unitsByComponent } from "@/src/domain/holdings";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-import { StorageWriteError } from "@/src/storage/google/write-queue";
+import {
+  getStorage,
+  handleStorageError,
+  jsonOk,
+} from "@/src/server/services";
 
 
 export async function POST() {
@@ -65,11 +68,6 @@ export async function POST() {
       pendingWrites: storage.pendingWriteCount(),
     });
   } catch (error) {
-    if (error instanceof StorageWriteError) {
-      return jsonError(error.message, 503, { pendingWrites: true });
-    }
-    const message =
-      error instanceof Error ? error.message : "Price refresh failed";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Price refresh failed", 500);
   }
 }

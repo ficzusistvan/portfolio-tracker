@@ -26,8 +26,8 @@ Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) i
 - Dashboard with allocation table, donut charts, value history
 - Rebalance calculator (water-filling allocation, min order enforcement, whole/fractional units with leftover redistribution, shared-ticker venue selection, optional Bitcoin boost)
 - Save plan to history / copy text / export CSV (does **not** auto-write purchases)
-- Monthly schedule + browser notifications
-- Optional `APP_PASSWORD` gate for home-network use
+- Monthly schedule checked while the site is open, plus browser notifications
+- Optional `APP_PASSWORD` gate
 
 ## Quick start (memory mode)
 
@@ -46,45 +46,41 @@ npm test
 
 ## Google Sheets setup (OAuth)
 
+Sign-in is a normal Google OAuth flow. The refresh token stays in an encrypted httpOnly cookie in the browser that connected.
+
 1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
 2. Enable **Google Sheets API** and **Google Drive API**.
 3. Configure OAuth consent (External or Internal). Add yourself as a test user if the app is in testing.
 4. Create OAuth client credentials: **Web application**
-   - Authorized redirect URI: `http://localhost:3000/api/auth/google/callback`
-5. Put credentials in `.env`:
+   - Authorized redirect URIs:
+     - `http://localhost:3000/api/auth/google/callback`
+     - `https://YOUR_DOMAIN/api/auth/google/callback`
+5. Put credentials in `.env` (local) or in the Vercel project environment:
 
 ```env
 STORAGE_MODE=google
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
-GOOGLE_TOKEN_PATH=.data/google-token.json
 # Optional: pin an existing spreadsheet
 # GOOGLE_SPREADSHEET_ID=
 ```
 
-6. Start the app and open **Settings → Connect Google account** (or `/api/auth/google`).
+On Vercel, set `GOOGLE_REDIRECT_URI` to `https://YOUR_DOMAIN/api/auth/google/callback`. That value must match a redirect URI registered in Google Cloud.
+
+6. Open the app and choose **Connect Google account** (Settings, or the banner).
 7. On first ready call, the app searches Drive for a spreadsheet named exactly `portfolio-tracker`.
    - If missing → creates it with tabs + example components + default settings.
    - If present → validates headers and **never overwrites** existing data.
    - With `drive.file` scope, search only sees files this app created/opened. To use a sheet you created manually, set `GOOGLE_SPREADSHEET_ID` or open/create it through the app once.
 
+The cookie lasts 180 days. Reconnect from Settings if Google revokes access. **Disconnect** clears the cookie in this browser.
+
 ### Deploying on Vercel
 
-Vercel’s filesystem is ephemeral, so **`GOOGLE_TOKEN_PATH` will not persist**. Use an env refresh token instead:
+Set the environment variables from the snippet above (`GOOGLE_REDIRECT_URI` must be the production callback). Deploy, open the site, and connect Google in the browser you want to use. Each browser signs in on its own; the server does not store a shared refresh token.
 
-1. Complete OAuth once locally (step 6). Open `.data/google-token.json` and copy `refresh_token`.
-2. In Vercel → Project → Settings → Environment Variables, set:
-   - `STORAGE_MODE=google`
-   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
-   - `GOOGLE_REDIRECT_URI=https://YOUR_DOMAIN/api/auth/google/callback` (add the same URI in Google Cloud)
-   - `GOOGLE_REFRESH_TOKEN=<paste refresh_token>`
-   - optional `GOOGLE_SPREADSHEET_ID`
-3. Do **not** set `GOOGLE_TOKEN_PATH` on Vercel (or set it to `none`). The app detects `VERCEL=1` and will not write under `/var/task/.data`.
-4. When `GOOGLE_REFRESH_TOKEN` is set, that value is used and disk persistence is skipped.
-5. If you complete OAuth on Vercel itself, the callback page shows the `refresh_token` once so you can paste it into env vars (it cannot save a file there).
-
-If Google ever invalidates the refresh token, authorize again and update the Vercel env var.
+`APP_PASSWORD` is an optional extra gate in front of the app. Google sign-in is what grants access to the sheet.
 
 ### Sheet tabs
 
@@ -110,21 +106,9 @@ FX uses Frankfurter (ECB). Swap `FrankfurterFxProvider` the same way.
 ## Scheduling & notifications
 
 - Settings: day of month + `HH:MM`, default deposit, `notify_channel=browser`.
-- A minute cron (via `instrumentation.ts` + `node-cron`) runs the monthly path once when due.
+- While the site is open, the browser polls once a minute. On the scheduled day, after the scheduled time, that poll runs the monthly path once (saved on the sheet, so a later visit the same day does not run it again).
 - On-demand: `POST /api/rebalance/run-scheduled` or **Calculate now** on the Rebalance page.
 - Browser notifications: allow permission in the browser; the client polls `/api/notifications/pending`.
-
-Set `DISABLE_SCHEDULER=1` to turn the cron off.
-
-## Docker (Raspberry Pi / home server)
-
-```bash
-cp .env.example .env   # fill Google + optional APP_PASSWORD
-mkdir -p data
-docker compose up --build -d
-```
-
-Token file persists under `./data` → `/app/.data`. Prefer Tailscale or LAN-only exposure; use `APP_PASSWORD` if reachable more widely.
 
 ## Architecture
 

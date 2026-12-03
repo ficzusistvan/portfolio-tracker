@@ -15,7 +15,7 @@ export default function LoginPage() {
     const res = await fetch("/api/health", {
       headers: { "x-app-password": password },
     });
-    if (!res.ok) {
+    if (res.status === 401) {
       setError("Wrong password");
       return;
     }

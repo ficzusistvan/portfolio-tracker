@@ -109,8 +109,8 @@ export default function GuidePage() {
               <strong className="font-medium text-[var(--foreground)]">
                 Connect Google account
               </strong>
-              . On a host such as Vercel, set <Code>GOOGLE_REFRESH_TOKEN</Code>{" "}
-              in the environment instead of relying on a file on disk.
+              . Approve access, and the sign-in stays in this browser. The same
+              button works locally and on Vercel.
             </li>
             <li>
               Confirm a spreadsheet named <Code>portfolio-tracker</Code> appears
@@ -420,10 +420,11 @@ export default function GuidePage() {
           <ul className="list-disc space-y-1 pl-5">
             <li>Allow notifications in the browser when prompted.</li>
             <li>
-              At that day and time the app refreshes prices (including the
-              Bitcoin 200-day average), runs the default deposit calculation
-              with the Bitcoin boost rule if enabled, saves it to history, and
-              queues a browser notification with the buy summary.
+              At that day, once the clock reaches the scheduled time and this
+              site is open, the app refreshes prices (including the Bitcoin
+              200-day average), runs the default deposit calculation with the
+              Bitcoin boost rule if enabled, saves it to history, and queues a
+              browser notification with the buy summary.
             </li>
             <li>
               You can trigger the same path with{" "}
@@ -434,9 +435,9 @@ export default function GuidePage() {
             </li>
           </ul>
           <p>
-            Keep the app reachable: an always-on machine, or the site open
-            around the scheduled time. Serverless hosts only run the schedule
-            while the app is actually invoked.
+            Open the site on the scheduled day, after the scheduled time. While
+            the site is open it runs that month’s plan once and can show a
+            browser notification.
           </p>
         </Step>
 

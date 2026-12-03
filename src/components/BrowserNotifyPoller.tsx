@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 /**
- * Polls for server-queued browser notifications (monthly plan) and shows them
- * when permission is granted.
+ * Polls the server while this tab is open. That check runs the monthly plan
+ * once it is due, then shows a browser notification when one is queued.
  */
 export function BrowserNotifyPoller() {
+  const pathname = usePathname();
+
   useEffect(() => {
+    if (pathname === "/login") return;
     let cancelled = false;
 
     const tick = async () => {
@@ -19,6 +23,7 @@ export function BrowserNotifyPoller() {
         if (Notification.permission !== "granted") return;
 
         const res = await fetch("/api/notifications/pending");
+        if (!res.ok) return;
         const json = (await res.json()) as {
           notifications?: Array<{ id: string; title: string; body: string }>;
         };
@@ -40,7 +45,7 @@ export function BrowserNotifyPoller() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

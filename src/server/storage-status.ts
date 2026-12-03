@@ -1,6 +1,7 @@
 import {
   getGoogleAuthConfigFromEnv,
-  resolveStoredToken,
+  isGoogleAuthError,
+  tokenIsPresent,
   type StoredToken,
 } from "@/src/storage/google/auth";
 import { GoogleSheetsStorage } from "@/src/storage/google/sheets-storage";
@@ -26,7 +27,7 @@ export function storageModeFromEnv(
 }
 
 export function tokenIsConnected(token: StoredToken | null): boolean {
-  return Boolean(token?.refresh_token || token?.access_token);
+  return tokenIsPresent(token);
 }
 
 function spreadsheetIdOf(storage: Storage): string | null {
@@ -42,6 +43,8 @@ function errorMessage(error: unknown): string {
 
 export async function buildStorageStatus(options: {
   env?: Record<string, string | undefined>;
+  /** Browser session token. Connection is per browser, not an env var. */
+  token?: StoredToken | null;
   loadStorage?: () => Promise<Storage>;
 }): Promise<StorageStatus> {
   const env = options.env ?? process.env;
@@ -56,11 +59,8 @@ export async function buildStorageStatus(options: {
     };
   }
 
-  let connected = false;
   try {
-    const config = getGoogleAuthConfigFromEnv(env);
-    const token = await resolveStoredToken(config);
-    connected = tokenIsConnected(token);
+    getGoogleAuthConfigFromEnv(env);
   } catch (error) {
     return {
       storageMode,
@@ -71,6 +71,7 @@ export async function buildStorageStatus(options: {
     };
   }
 
+  const connected = tokenIsConnected(options.token ?? null);
   if (!connected || !options.loadStorage) {
     return {
       storageMode,
@@ -91,6 +92,15 @@ export async function buildStorageStatus(options: {
       error: null,
     };
   } catch (error) {
+    if (isGoogleAuthError(error)) {
+      return {
+        storageMode,
+        connected: false,
+        spreadsheetName: SPREADSHEET_NAME,
+        spreadsheetId: null,
+        error: "Google session expired or was revoked. Reconnect your Google account.",
+      };
+    }
     return {
       storageMode,
       connected: true,

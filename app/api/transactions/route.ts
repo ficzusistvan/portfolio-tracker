@@ -1,12 +1,19 @@
-import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
+import { parseCurrency } from "@/src/domain/currencies";
 import type { Transaction } from "@/src/domain/types";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-import { StorageWriteError } from "@/src/storage/google/write-queue";
-
+import {
+  getStorage,
+  handleStorageError,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 export async function GET() {
-  const storage = await getStorage();
-  return jsonOk({ transactions: await storage.listTransactions() });
+  try {
+    const storage = await getStorage();
+    return jsonOk({ transactions: await storage.listTransactions() });
+  } catch (error) {
+    return handleStorageError(error, "Failed to load transactions", 500);
+  }
 }
 
 export async function POST(request: Request) {
@@ -45,14 +52,6 @@ export async function POST(request: Request) {
     await storage.appendTransaction(tx);
     return jsonOk({ transaction: tx });
   } catch (error) {
-    if (error instanceof StorageWriteError) {
-      return jsonError(error.message, 503, { pendingWrites: true });
-    }
-    if (error instanceof UnsupportedCurrencyError) {
-      return jsonError(error.message, 400);
-    }
-    const message =
-      error instanceof Error ? error.message : "Failed to append transaction";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Failed to append transaction", 500);
   }
 }

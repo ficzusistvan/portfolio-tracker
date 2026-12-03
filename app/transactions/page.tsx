@@ -32,11 +32,21 @@ export default function TransactionsPage() {
   }, []);
 
   useEffect(() => {
+    if (!data) return;
+    let cancelled = false;
     void (async () => {
-      const res = await fetch("/api/transactions");
-      const json = (await res.json()) as { transactions?: Transaction[] };
-      if (json.transactions) setTransactions(json.transactions);
+      try {
+        const res = await fetch("/api/transactions");
+        if (!res.ok) return;
+        const json = (await res.json()) as { transactions?: Transaction[] };
+        if (!cancelled && json.transactions) setTransactions(json.transactions);
+      } catch {
+        // Error state is already surfaced by usePortfolio
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [data]);
 
   useEffect(() => {

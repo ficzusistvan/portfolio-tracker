@@ -1,4 +1,4 @@
-import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
+import { parseCurrency } from "@/src/domain/currencies";
 import { normalizeGroupName } from "@/src/domain/groups";
 import { findOrphanedTransactionComponents } from "@/src/domain/holdings";
 import type { Component } from "@/src/domain/types";
@@ -6,13 +6,20 @@ import {
   assertTargetsSumTo100,
   assertValidComponentNames,
 } from "@/src/domain/targets";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-import { StorageWriteError } from "@/src/storage/google/write-queue";
-
+import {
+  getStorage,
+  handleStorageError,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 export async function GET() {
-  const storage = await getStorage();
-  return jsonOk({ components: await storage.listComponents() });
+  try {
+    const storage = await getStorage();
+    return jsonOk({ components: await storage.listComponents() });
+  } catch (error) {
+    return handleStorageError(error, "Failed to load components", 500);
+  }
 }
 
 export async function PUT(request: Request) {
@@ -46,14 +53,6 @@ export async function PUT(request: Request) {
     );
     return jsonOk({ components: saved, orphanedTransactions });
   } catch (error) {
-    if (error instanceof StorageWriteError) {
-      return jsonError(error.message, 503, { pendingWrites: true });
-    }
-    if (error instanceof UnsupportedCurrencyError) {
-      return jsonError(error.message, 400);
-    }
-    const message =
-      error instanceof Error ? error.message : "Failed to save components";
-    return jsonError(message, 400);
+    return handleStorageError(error, "Failed to save components", 400);
   }
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AppNav } from "@/src/components/AppNav";
 import { BrowserNotifyPoller } from "@/src/components/BrowserNotifyPoller";
+import { GoogleSessionBanner } from "@/src/components/GoogleSessionBanner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,6 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col bg-[var(--background)] text-[var(--foreground)]">
         <AppNav />
+        <Suspense fallback={null}>
+          <GoogleSessionBanner />
+        </Suspense>
         <BrowserNotifyPoller />
         <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-5 sm:py-6">
           {children}

@@ -1,13 +1,20 @@
 import { validateSettings } from "@/src/domain/bitcoin-boost";
-import { parseCurrency, UnsupportedCurrencyError } from "@/src/domain/currencies";
+import { parseCurrency } from "@/src/domain/currencies";
 import type { Settings } from "@/src/domain/types";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-import { StorageWriteError } from "@/src/storage/google/write-queue";
-
+import {
+  getStorage,
+  handleStorageError,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 export async function GET() {
-  const storage = await getStorage();
-  return jsonOk({ settings: await storage.getSettings() });
+  try {
+    const storage = await getStorage();
+    return jsonOk({ settings: await storage.getSettings() });
+  } catch (error) {
+    return handleStorageError(error, "Failed to load settings", 500);
+  }
 }
 
 export async function PUT(request: Request) {
@@ -59,14 +66,6 @@ export async function PUT(request: Request) {
       pendingWrites: storage.pendingWriteCount(),
     });
   } catch (error) {
-    if (error instanceof StorageWriteError) {
-      return jsonError(error.message, 503, { pendingWrites: true });
-    }
-    if (error instanceof UnsupportedCurrencyError) {
-      return jsonError(error.message, 400);
-    }
-    const message =
-      error instanceof Error ? error.message : "Failed to save settings";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Failed to save settings", 500);
   }
 }

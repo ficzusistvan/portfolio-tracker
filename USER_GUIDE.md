@@ -31,7 +31,7 @@ All of your data lives in a Google Sheet named **`portfolio-tracker`**. You can 
 
 1. Deploy or run the app (see [README.md](./README.md) for install, OAuth, and Vercel notes).
 2. Open the app in your browser.
-3. Go to **Settings → Connect Google account** (local), or set `GOOGLE_REFRESH_TOKEN` on Vercel.
+3. Go to **Settings → Connect Google account** and approve access. The sign-in stays in this browser, locally and on Vercel.
 4. Confirm a spreadsheet named **`portfolio-tracker`** appears in your Drive (or set `GOOGLE_SPREADSHEET_ID` if you already have one).
 
 On first create, the sheet is seeded with **example** components (S&P 500, MSCI World, EM, TVBETETF, Bitcoin). Treat those as editable examples, not advice.
@@ -151,10 +151,10 @@ If totals look wrong, recheck **units** on Transactions and **prices** after ref
 If you set a day/time and `notify_channel = browser`:
 
 - Allow notifications in the browser when prompted.
-- On that day/time the app refreshes prices (including the Bitcoin 200-day average), runs the default deposit calculation with the Bitcoin boost rule if enabled, saves it to history, and queues a browser notification with the buy summary.
+- On that day, once the clock reaches the scheduled time and this site is open, the app refreshes prices (including the Bitcoin 200-day average), runs the default deposit calculation with the Bitcoin boost rule if enabled, saves it to history, and queues a browser notification with the buy summary.
 - You can also trigger the same path with **Calculate now** or the scheduled API when needed.
 
-Keep the app reachable (e.g. always-on Pi/Docker, or open the site around the scheduled time on Vercel — serverless cron behavior depends on how you host it).
+Open the site on the scheduled day, after the scheduled time. While the site is open it runs that month’s plan once.
 
 ### After every purchase (habit)
 

@@ -1,16 +1,26 @@
 import { runScheduledRebalance } from "@/src/schedule/monthly";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
+import {
+  googleSessionKey,
+  readGoogleSession,
+} from "@/src/server/google-session";
+import {
+  getStorage,
+  handleStorageError,
+  jsonOk,
+} from "@/src/server/services";
 
-
-/** On-demand trigger for the same path the monthly cron uses. */
+/** On-demand trigger for the monthly rebalance path. Uses the signed-in Google session. */
 export async function POST() {
   try {
     const storage = await getStorage();
-    const result = await runScheduledRebalance(storage);
+    const mode = (process.env.STORAGE_MODE ?? "memory").toLowerCase();
+    const scopeKey =
+      mode === "google"
+        ? (googleSessionKey(await readGoogleSession()) ?? "default")
+        : "memory";
+    const result = await runScheduledRebalance(storage, undefined, scopeKey);
     return jsonOk(result);
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Scheduled rebalance failed";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Scheduled rebalance failed", 500);
   }
 }

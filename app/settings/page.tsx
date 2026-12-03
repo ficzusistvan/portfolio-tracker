@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
 import type { Settings } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
@@ -8,6 +9,14 @@ import { formatAllCurrencies } from "@/src/lib/format";
 import type { StorageStatus } from "@/src/server/storage-status";
 
 export default function SettingsPage() {
+  return (
+    <Suspense fallback={<p className="text-[var(--muted)]">Loading…</p>}>
+      <SettingsScreen />
+    </Suspense>
+  );
+}
+
+function SettingsScreen() {
   const { data, loading, error, reload } = usePortfolio();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -18,6 +27,9 @@ export default function SettingsPage() {
   useEffect(() => {
     if (data) setSettings({ ...data.settings, bitcoinRule: { ...data.settings.bitcoinRule } });
   }, [data]);
+
+  const searchParams = useSearchParams();
+  const query = searchParams.toString();
 
   useEffect(() => {
     let cancelled = false;
@@ -36,7 +48,7 @@ export default function SettingsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [query]);
 
   const save = async () => {
     if (!settings) return;
@@ -228,7 +240,15 @@ export default function SettingsPage() {
       </>
       ) : null}
 
-      <StoragePanel status={storage} loadError={storageError} />
+      <StoragePanel
+        status={storage}
+        loadError={storageError}
+        onDisconnected={() => {
+          setSettings(null);
+          setMessage(null);
+          void reload();
+        }}
+      />
 
       {settings ? (
       <button
@@ -248,17 +268,46 @@ export default function SettingsPage() {
 function StoragePanel({
   status,
   loadError,
+  onDisconnected,
 }: {
   status: StorageStatus | null;
   loadError: string | null;
+  onDisconnected: () => void;
 }) {
   const sheetUrl = status?.spreadsheetId
     ? `https://docs.google.com/spreadsheets/d/${status.spreadsheetId}`
     : null;
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const notice =
+    actionNotice ??
+    googleNotice(searchParams.get("google"), searchParams.get("code"));
+
+  const disconnect = async () => {
+    setDisconnecting(true);
+    setActionNotice(null);
+    try {
+      const res = await fetch("/api/auth/google/logout", { method: "POST" });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: string };
+        throw new Error(json.error ?? "Could not disconnect");
+      }
+      onDisconnected();
+      router.replace("/settings?google=disconnected");
+      router.refresh();
+    } catch (e) {
+      setActionNotice(e instanceof Error ? e.message : "Could not disconnect");
+    } finally {
+      setDisconnecting(false);
+    }
+  };
 
   return (
     <div className="surface space-y-2 rounded p-4 text-sm">
       <h2 className="font-display text-lg">Google Sheet</h2>
+      {notice ? <p className="text-[var(--foreground)]">{notice}</p> : null}
       {!status && !loadError ? (
         <p className="text-[var(--muted)]">Checking storage…</p>
       ) : null}
@@ -274,7 +323,8 @@ function StoragePanel({
             </p>
           ) : (
             <p className="text-[var(--muted)]">
-              Google account: {status.connected ? "connected" : "not connected"}
+              Google account: {status.connected ? "connected" : "not connected"}.
+              Sign-in stays in this browser.
             </p>
           )}
           {status.storageMode === "google" && status.spreadsheetName ? (
@@ -291,15 +341,50 @@ function StoragePanel({
           ) : null}
           {status.error ? <p className="text-[var(--danger)]">{status.error}</p> : null}
           {status.storageMode === "google" ? (
-            <a
-              href="/api/auth/google"
-              className="btn-secondary inline-block rounded px-3 py-2 text-sm"
-            >
-              {status.connected ? "Reconnect Google account" : "Connect Google account"}
-            </a>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href="/api/auth/google"
+                className="btn-secondary inline-block rounded px-3 py-2 text-sm"
+              >
+                {status.connected ? "Reconnect Google account" : "Connect Google account"}
+              </a>
+              {status.connected ? (
+                <button
+                  type="button"
+                  className="btn-secondary rounded px-3 py-2 text-sm"
+                  disabled={disconnecting}
+                  onClick={() => void disconnect()}
+                >
+                  {disconnecting ? "Disconnecting…" : "Disconnect"}
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </>
       ) : null}
     </div>
   );
+}
+
+function googleNotice(google: string | null, code: string | null): string | null {
+  if (google === "connected") return "Google account connected.";
+  if (google === "temporary") {
+    return "Google connected for about an hour. In your Google Account, remove this app’s access, then connect again and accept the consent screen so the session can renew.";
+  }
+  if (google === "disconnected") return "Google account disconnected.";
+  if (google === "error") {
+    switch (code) {
+      case "access_denied":
+        return "Google sign-in was cancelled.";
+      case "state_mismatch":
+        return "Sign-in could not be verified. Try connecting again.";
+      case "missing_token":
+        return "Google did not return a token. Try connecting again.";
+      case "missing_scopes":
+        return "Google Sheets and Drive permissions are both required. Try connecting again and grant all requested permissions.";
+      default:
+        return "Google sign-in failed. Try connecting again.";
+    }
+  }
+  return null;
 }

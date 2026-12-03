@@ -1,7 +1,5 @@
 import { google } from "googleapis";
-import type { OAuth2Client } from "google-auth-library";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { CodeChallengeMethod, type OAuth2Client } from "google-auth-library";
 
 /** Minimum scopes: Sheets + only Drive files created/opened by this app. */
 export const GOOGLE_SCOPES = [
@@ -13,13 +11,6 @@ export interface GoogleAuthConfig {
   clientId: string;
   clientSecret: string;
   redirectUri: string;
-  /** Where to persist the refresh token JSON (local / Docker). Undefined on serverless. */
-  tokenPath?: string;
-  /**
-   * Refresh token from env (required on Vercel / serverless).
-   * When set, file persistence is skipped.
-   */
-  refreshToken?: string;
 }
 
 export interface StoredToken {
@@ -30,10 +21,13 @@ export interface StoredToken {
   expiry_date?: number | null;
 }
 
-export function isServerlessEnv(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return Boolean(env.VERCEL || env.AWS_LAMBDA_FUNCTION_NAME || env.GOOGLE_REFRESH_TOKEN);
+export class GoogleNotConnectedError extends Error {
+  constructor() {
+    super(
+      "Google account not connected. Open Settings and choose Connect Google account.",
+    );
+    this.name = "GoogleNotConnectedError";
+  }
 }
 
 export function getGoogleAuthConfigFromEnv(
@@ -42,17 +36,8 @@ export function getGoogleAuthConfigFromEnv(
   const clientId = env.GOOGLE_CLIENT_ID ?? "";
   const clientSecret = env.GOOGLE_CLIENT_SECRET ?? "";
   const redirectUri =
-    env.GOOGLE_REDIRECT_URI ?? "http://localhost:3000/api/auth/google/callback";
-  const refreshToken = env.GOOGLE_REFRESH_TOKEN?.trim() || undefined;
-
-  // On Vercel/Lambda (or when env refresh token is set), never default to a
-  // disk path under /var/task — that filesystem is read-only.
-  let tokenPath: string | undefined;
-  if (env.GOOGLE_TOKEN_PATH && env.GOOGLE_TOKEN_PATH !== "none") {
-    tokenPath = env.GOOGLE_TOKEN_PATH;
-  } else if (!isServerlessEnv(env)) {
-    tokenPath = path.join(process.cwd(), ".data", "google-token.json");
-  }
+    env.GOOGLE_REDIRECT_URI?.trim() ||
+    "http://localhost:3000/api/auth/google/callback";
 
   if (!clientId || !clientSecret) {
     throw new Error(
@@ -60,7 +45,18 @@ export function getGoogleAuthConfigFromEnv(
     );
   }
 
-  return { clientId, clientSecret, redirectUri, tokenPath, refreshToken };
+  return { clientId, clientSecret, redirectUri };
+}
+
+/** OAuth redirect must match the URI registered for this host. */
+export function resolveRedirectUri(
+  requestUrl: string,
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const configured = env.GOOGLE_REDIRECT_URI?.trim();
+  if (configured) return configured;
+  const origin = new URL(requestUrl).origin;
+  return `${origin}/api/auth/google/callback`;
 }
 
 export function createOAuth2Client(config: GoogleAuthConfig): OAuth2Client {
@@ -71,124 +67,90 @@ export function createOAuth2Client(config: GoogleAuthConfig): OAuth2Client {
   );
 }
 
-export function getAuthUrl(client: OAuth2Client): string {
+export function getAuthUrl(
+  client: OAuth2Client,
+  state: string,
+  codeChallenge?: string,
+): string {
   return client.generateAuthUrl({
     access_type: "offline",
     prompt: "consent",
     scope: [...GOOGLE_SCOPES],
+    state,
+    ...(codeChallenge
+      ? {
+          code_challenge: codeChallenge,
+          code_challenge_method: CodeChallengeMethod.S256,
+        }
+      : {}),
   });
 }
 
-/** Resolve credentials: env refresh token wins, then token file. */
-export async function resolveStoredToken(
-  config: Pick<GoogleAuthConfig, "tokenPath" | "refreshToken">,
-): Promise<StoredToken | null> {
-  if (config.refreshToken) {
-    return {
-      refresh_token: config.refreshToken,
-      token_type: "Bearer",
-    };
-  }
-  if (config.tokenPath) {
-    return loadToken(config.tokenPath);
-  }
-  return null;
-}
-
-export function usesEnvRefreshToken(
-  config: Pick<GoogleAuthConfig, "refreshToken">,
+export function tokenIsPresent(
+  token: StoredToken | null | undefined,
+  now = Date.now(),
 ): boolean {
-  return Boolean(config.refreshToken);
+  if (!token) return false;
+  if (token.refresh_token) return true;
+  if (!token.access_token) return false;
+  if (token.expiry_date != null && token.expiry_date <= now) return false;
+  return true;
 }
 
-export function canPersistTokenFile(
-  config: Pick<GoogleAuthConfig, "tokenPath" | "refreshToken">,
-): boolean {
-  return Boolean(config.tokenPath) && !usesEnvRefreshToken(config);
+export function hasRequiredScopes(scope: string | null | undefined): boolean {
+  if (!scope) return false;
+  const granted = new Set(scope.trim().split(/\s+/));
+  return GOOGLE_SCOPES.every((required) => granted.has(required));
 }
 
-export async function loadToken(
-  tokenPath: string,
-): Promise<StoredToken | null> {
-  try {
-    const raw = await readFile(tokenPath, "utf8");
-    return JSON.parse(raw) as StoredToken;
-  } catch {
-    return null;
-  }
-}
-
-function isReadOnlyFsError(error: unknown): boolean {
-  const err = error as { code?: string; message?: string };
-  return (
-    err?.code === "EROFS" ||
-    err?.code === "EACCES" ||
-    err?.code === "ENOENT" ||
-    (err?.message ?? "").includes("read-only") ||
-    (err?.message ?? "").includes("/var/task")
-  );
-}
-
-/**
- * Persist token JSON when the filesystem allows it.
- * Returns false on serverless/read-only FS instead of throwing mkdir errors.
- */
-export async function saveToken(
-  tokenPath: string,
-  token: StoredToken,
-): Promise<boolean> {
-  // Never attempt mkdir under /var/task on Vercel/Lambda.
-  if (isServerlessEnv() || tokenPath.includes("/var/task")) {
-    return false;
-  }
-  try {
-    await mkdir(path.dirname(tokenPath), { recursive: true });
-    await writeFile(tokenPath, JSON.stringify(token, null, 2), "utf8");
+export function isGoogleAuthError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as {
+    message?: unknown;
+    code?: unknown;
+    status?: unknown;
+    response?: { status?: unknown; data?: { error?: unknown } };
+  };
+  if (err.status === 401 || err.code === 401 || err.response?.status === 401) {
     return true;
-  } catch (error) {
-    if (isReadOnlyFsError(error)) {
-      return false;
-    }
-    throw error;
   }
+  if (err.response?.data?.error === "invalid_grant") {
+    return true;
+  }
+  if (typeof err.message === "string") {
+    return (
+      err.message.includes("invalid_grant") ||
+      err.message.includes("No refresh token is set") ||
+      err.message.includes("Invalid Credentials")
+    );
+  }
+  return false;
+}
+
+export function createAuthorizedClient(
+  config: GoogleAuthConfig,
+  token: StoredToken,
+): OAuth2Client {
+  if (!tokenIsPresent(token)) {
+    throw new GoogleNotConnectedError();
+  }
+  const client = createOAuth2Client(config);
+  client.setCredentials(token);
+  return client;
 }
 
 export async function exchangeCode(
   client: OAuth2Client,
   code: string,
-  tokenPath?: string,
-): Promise<{ tokens: StoredToken; persisted: boolean }> {
-  const { tokens } = await client.getToken(code);
+  codeVerifier?: string,
+): Promise<StoredToken> {
+  const { tokens } = await client.getToken({ code, codeVerifier });
   client.setCredentials(tokens);
-  let persisted = false;
-  if (tokenPath) {
-    persisted = await saveToken(tokenPath, tokens);
-  }
-  return { tokens, persisted };
-}
-
-export async function getAuthorizedClient(
-  config: GoogleAuthConfig,
-): Promise<OAuth2Client> {
-  const client = createOAuth2Client(config);
-  const token = await resolveStoredToken(config);
-  if (!token?.refresh_token && !token?.access_token) {
-    throw new Error(
-      "Google account not connected. Set GOOGLE_REFRESH_TOKEN (Vercel) or visit /api/auth/google to authorize locally.",
-    );
-  }
-  client.setCredentials(token);
-
-  // Persist refreshed access tokens only when using a writable token file.
-  if (canPersistTokenFile(config) && config.tokenPath) {
-    const tokenPath = config.tokenPath;
-    client.on("tokens", (tokens) => {
-      void (async () => {
-        const existing = (await loadToken(tokenPath)) ?? {};
-        await saveToken(tokenPath, { ...existing, ...tokens });
-      })();
-    });
-  }
-
-  return client;
+  return {
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    scope: tokens.scope,
+    token_type: tokens.token_type,
+    expiry_date: tokens.expiry_date,
+  };
 }

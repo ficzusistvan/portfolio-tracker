@@ -33,9 +33,14 @@ describe("storage status", () => {
     });
   });
 
-  it("reports google mode as disconnected when no token is stored", async () => {
+  it("reports google mode as disconnected when the browser has no session", async () => {
     const status = await buildStorageStatus({
-      env: { ...googleEnv, GOOGLE_TOKEN_PATH: "/tmp/portfolio-tracker-missing-token.json" },
+      env: {
+        ...googleEnv,
+        GOOGLE_REFRESH_TOKEN: "ignored",
+        GOOGLE_TOKEN_PATH: "/tmp/portfolio-tracker-missing-token.json",
+      },
+      token: null,
     });
     expect(status.storageMode).toBe("google");
     expect(status.connected).toBe(false);
@@ -43,10 +48,11 @@ describe("storage status", () => {
     expect(status.spreadsheetId).toBeNull();
   });
 
-  it("reports an env refresh token as connected", async () => {
+  it("reports a browser session as connected", async () => {
     const storage = new InMemoryStorage();
     const status = await buildStorageStatus({
-      env: { ...googleEnv, GOOGLE_REFRESH_TOKEN: "refresh-abc" },
+      env: googleEnv,
+      token: { refresh_token: "refresh-abc" },
       loadStorage: async () => storage,
     });
     expect(status.connected).toBe(true);
@@ -54,14 +60,27 @@ describe("storage status", () => {
     expect(status.error).toBeNull();
   });
 
-  it("keeps the account connected when opening storage fails", async () => {
+  it("keeps the account connected when opening storage fails with a transient error", async () => {
     const status = await buildStorageStatus({
-      env: { ...googleEnv, GOOGLE_REFRESH_TOKEN: "refresh-abc" },
+      env: googleEnv,
+      token: { refresh_token: "refresh-abc" },
       loadStorage: async () => {
         throw new Error("sheet unavailable");
       },
     });
     expect(status.connected).toBe(true);
     expect(status.error).toBe("sheet unavailable");
+  });
+
+  it("marks the account disconnected when Google rejects the session token", async () => {
+    const status = await buildStorageStatus({
+      env: googleEnv,
+      token: { refresh_token: "refresh-abc" },
+      loadStorage: async () => {
+        throw new Error("invalid_grant");
+      },
+    });
+    expect(status.connected).toBe(false);
+    expect(status.error).toMatch(/reconnect/i);
   });
 });

@@ -6,11 +6,9 @@ import {
 import {
   getFxProvider,
   getStorage,
-  jsonError,
+  handleStorageError,
   jsonOk,
 } from "@/src/server/services";
-import { SchemaValidationError } from "@/src/storage/schema";
-
 
 export async function GET() {
   try {
@@ -30,11 +28,6 @@ export async function GET() {
       valueHistory: totalsFromHistory(snapshot.priceHistory),
     });
   } catch (error) {
-    if (error instanceof SchemaValidationError) {
-      return jsonError(error.message, 500, { details: error.details });
-    }
-    const message =
-      error instanceof Error ? error.message : "Failed to load portfolio";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Failed to load portfolio", 500);
   }
 }

@@ -1,14 +1,25 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { safeEqual } from "@/src/storage/google/session";
 
 /**
  * Optional simple password gate via APP_PASSWORD.
  * Send header `x-app-password` or cookie `app_password`.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", pathname);
+  const next = () =>
+    NextResponse.next({ request: { headers: requestHeaders } });
+
+  if (pathname === "/login") {
+    return next();
+  }
+
   const password = process.env.APP_PASSWORD;
   if (!password) {
-    return NextResponse.next();
+    return next();
   }
 
   const provided =
@@ -16,16 +27,16 @@ export function middleware(request: NextRequest) {
     request.cookies.get("app_password")?.value ??
     "";
 
-  if (provided === password) {
-    return NextResponse.next();
+  if (safeEqual(provided, password)) {
+    return next();
   }
 
   // Allow OAuth callback without password so Google can redirect back
-  if (request.nextUrl.pathname.startsWith("/api/auth/google")) {
-    return NextResponse.next();
+  if (pathname === "/api/auth/google/callback") {
+    return next();
   }
 
-  if (request.nextUrl.pathname.startsWith("/api/")) {
+  if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -34,5 +45,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

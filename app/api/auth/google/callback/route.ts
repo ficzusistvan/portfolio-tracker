@@ -1,75 +1,118 @@
+import { NextResponse, type NextRequest } from "next/server";
 import {
   createOAuth2Client,
   exchangeCode,
   getGoogleAuthConfigFromEnv,
+  hasRequiredScopes,
+  resolveRedirectUri,
+  tokenIsPresent,
 } from "@/src/storage/google/auth";
-import { jsonError } from "@/src/server/services";
+import {
+  GOOGLE_OAUTH_STATE_COOKIE,
+  GOOGLE_SESSION_COOKIE,
+  getSessionSecret,
+  oauthStateCookieOptions,
+  openJson,
+  safeEqual,
+  sealJson,
+  sessionCookieOptions,
+  sessionMaxAgeForToken,
+  type OAuthStatePayload,
+} from "@/src/storage/google/session";
+import {
+  getRequestOrigin,
+  isSecureNextRequest,
+} from "@/src/server/google-session";
 
-export async function GET(request: Request) {
+export type GoogleAuthErrorCode =
+  | "access_denied"
+  | "state_mismatch"
+  | "missing_token"
+  | "missing_scopes"
+  | "callback_failed";
+
+export async function GET(request: NextRequest) {
+  const origin = getRequestOrigin(request);
+  const secure = isSecureNextRequest(request);
   try {
-    const url = new URL(request.url);
-    const code = url.searchParams.get("code");
-    const oauthError = url.searchParams.get("error");
+    const oauthError = request.nextUrl.searchParams.get("error");
     if (oauthError) {
-      return jsonError(`Google OAuth error: ${oauthError}`, 400);
+      return redirectAuthError(
+        origin,
+        secure,
+        oauthError === "access_denied" ? "access_denied" : "callback_failed",
+      );
     }
-    if (!code) {
-      return jsonError("Missing OAuth code", 400);
+
+    const secret = getSessionSecret();
+    const code = request.nextUrl.searchParams.get("code");
+    const state = request.nextUrl.searchParams.get("state");
+    const rawStateCookie = request.cookies.get(GOOGLE_OAUTH_STATE_COOKIE)?.value;
+    const expected =
+      rawStateCookie && secret
+        ? openJson<OAuthStatePayload>(rawStateCookie, secret)
+        : null;
+    if (
+      !code ||
+      !state ||
+      !expected?.state ||
+      !expected.codeVerifier ||
+      !safeEqual(state, expected.state)
+    ) {
+      return redirectAuthError(origin, secure, "state_mismatch");
     }
 
     const config = getGoogleAuthConfigFromEnv();
+    config.redirectUri = resolveRedirectUri(origin);
     const client = createOAuth2Client(config);
-    const { tokens, persisted } = await exchangeCode(
-      client,
-      code,
-      config.tokenPath,
-    );
-
-    // Local/Docker: token file written → redirect home.
-    if (persisted) {
-      return Response.redirect(new URL("/?google=connected", url.origin), 302);
+    const tokens = await exchangeCode(client, code, expected.codeVerifier);
+    if (!tokenIsPresent(tokens)) {
+      return redirectAuthError(origin, secure, "missing_token");
+    }
+    if (!hasRequiredScopes(tokens.scope)) {
+      return redirectAuthError(origin, secure, "missing_scopes");
     }
 
-    // Vercel / read-only FS: show refresh token once so it can be pasted into
-    // GOOGLE_REFRESH_TOKEN. Do not write under /var/task.
-    const refresh = tokens.refresh_token ?? "";
-    const html = `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>Google connected</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
-    code, textarea { font-family: ui-monospace, monospace; }
-    textarea { width: 100%; min-height: 5rem; }
-    .warn { background: #fff7ed; border: 1px solid #fdba74; padding: 0.75rem 1rem; border-radius: 0.5rem; }
-  </style>
-</head>
-<body>
-  <h1>Google connected</h1>
-  <p class="warn">This host cannot save a token file (typical on Vercel). Copy the refresh token into your project env as <code>GOOGLE_REFRESH_TOKEN</code>, then redeploy.</p>
-  <p><label for="token">refresh_token</label></p>
-  <textarea id="token" readonly>${escapeHtml(refresh)}</textarea>
-  <p>${refresh ? "Keep this secret. You can close this tab after saving it in Vercel." : "No refresh_token was returned. Revoke app access in your Google account and authorize again with prompt=consent."}</p>
-  <p><a href="/">Back to app</a></p>
-</body>
-</html>`;
-
-    return new Response(html, {
-      status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
+    const response = NextResponse.redirect(
+      new URL(
+        tokens.refresh_token
+          ? "/settings?google=connected"
+          : "/settings?google=temporary",
+        origin,
+      ),
+    );
+    response.cookies.set(
+      GOOGLE_SESSION_COOKIE,
+      sealJson(tokens, secret),
+      sessionCookieOptions({
+        secure,
+        maxAge: sessionMaxAgeForToken(tokens),
+      }),
+    );
+    clearStateCookie(response, secure);
+    return response;
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "OAuth callback failed";
-    return jsonError(message, 500);
+    console.error("[google-oauth-callback]", error);
+    return redirectAuthError(origin, secure, "callback_failed");
   }
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function redirectAuthError(
+  origin: string,
+  secure: boolean,
+  code: GoogleAuthErrorCode,
+): NextResponse {
+  const url = new URL("/settings", origin);
+  url.searchParams.set("google", "error");
+  url.searchParams.set("code", code);
+  const response = NextResponse.redirect(url);
+  clearStateCookie(response, secure);
+  return response;
+}
+
+function clearStateCookie(response: NextResponse, secure: boolean): void {
+  response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", {
+    ...oauthStateCookieOptions({ secure }),
+    maxAge: 0,
+  });
 }

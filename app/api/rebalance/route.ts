@@ -4,7 +4,12 @@ import { targetConflict } from "@/src/domain/targets";
 import { aggregateByTicker } from "@/src/domain/ticker";
 import type { BitcoinBoostInput } from "@/src/domain/types";
 import { loadPortfolioSnapshot } from "@/src/server/portfolio";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
+import {
+  getStorage,
+  handleStorageError,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 
 export async function POST(request: Request) {
@@ -95,8 +100,6 @@ export async function POST(request: Request) {
 
     return jsonOk({ plan: { ...plan, warnings } });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Rebalance failed";
-    return jsonError(message, 400);
+    return handleStorageError(error, "Rebalance failed", 400);
   }
 }

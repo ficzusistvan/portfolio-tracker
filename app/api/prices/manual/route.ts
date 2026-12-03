@@ -1,7 +1,10 @@
 import { applyManualPrice } from "@/src/prices/refresh";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-import { StorageWriteError } from "@/src/storage/google/write-queue";
-
+import {
+  getStorage,
+  handleStorageError,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 export async function POST(request: Request) {
   try {
@@ -31,11 +34,6 @@ export async function POST(request: Request) {
       pendingWrites: storage.pendingWriteCount(),
     });
   } catch (error) {
-    if (error instanceof StorageWriteError) {
-      return jsonError(error.message, 503, { pendingWrites: true });
-    }
-    const message =
-      error instanceof Error ? error.message : "Failed to set manual price";
-    return jsonError(message, 500);
+    return handleStorageError(error, "Failed to set manual price", 500);
   }
 }

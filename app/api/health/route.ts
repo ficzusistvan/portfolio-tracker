@@ -1,6 +1,14 @@
+import {
+  GoogleNotConnectedError,
+  isGoogleAuthError,
+} from "@/src/storage/google/auth";
 import { SchemaValidationError } from "@/src/storage/schema";
-import { getStorage, jsonError, jsonOk } from "@/src/server/services";
-
+import {
+  evictCurrentGoogleSession,
+  getStorage,
+  jsonError,
+  jsonOk,
+} from "@/src/server/services";
 
 export async function GET() {
   try {
@@ -12,6 +20,17 @@ export async function GET() {
       storageMode: process.env.STORAGE_MODE ?? "memory",
     });
   } catch (error) {
+    if (error instanceof GoogleNotConnectedError || isGoogleAuthError(error)) {
+      if (isGoogleAuthError(error)) {
+        await evictCurrentGoogleSession();
+      }
+      return jsonOk({
+        ok: true,
+        connected: false,
+        pendingWrites: 0,
+        storageMode: process.env.STORAGE_MODE ?? "memory",
+      });
+    }
     if (error instanceof SchemaValidationError) {
       return jsonError(error.message, 500, { details: error.details });
     }

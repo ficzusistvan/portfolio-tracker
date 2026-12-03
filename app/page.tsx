@@ -11,7 +11,7 @@ import { compareNames } from "@/src/domain/sort";
 import { formatTimestamp } from "@/src/lib/format";
 
 export default function DashboardPage() {
-  const { data, loading, error, reload } = usePortfolio();
+  const { data, loading, error, needsGoogleAuth, reload } = usePortfolio();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
 
@@ -59,13 +59,22 @@ export default function DashboardPage() {
       <div className="surface rounded p-4 text-[var(--danger)]">
         <p className="font-medium">Could not load portfolio</p>
         <p className="mt-1 text-sm">{error}</p>
-        <button
-          type="button"
-          className="mt-3 btn-primary rounded px-3 py-1.5 text-sm"
-          onClick={() => void reload()}
-        >
-          Retry
-        </button>
+        {needsGoogleAuth ? (
+          <a
+            href="/api/auth/google"
+            className="mt-3 btn-primary inline-block rounded px-3 py-1.5 text-sm"
+          >
+            Connect Google account
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="mt-3 btn-primary rounded px-3 py-1.5 text-sm"
+            onClick={() => void reload()}
+          >
+            Retry
+          </button>
+        )}
       </div>
     );
   }

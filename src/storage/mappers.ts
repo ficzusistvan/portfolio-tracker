@@ -141,6 +141,8 @@ export function settingsFromKeyValues(
 ): Settings {
   const get = (key: SettingsKey) => entries[key] ?? DEFAULT_SETTINGS[key];
   const channel = get("notify_channel").toLowerCase();
+  const rawBtcAvg = (entries.bitcoin_average_200d ?? "").trim();
+  const parsedBtcAvg = rawBtcAvg ? parseNumber(rawBtcAvg, NaN) : NaN;
   return {
     baseCurrency: get("base_currency").toUpperCase(),
     defaultDeposit: parseNumber(get("default_deposit"), 500),
@@ -155,6 +157,8 @@ export function settingsFromKeyValues(
       multiplier2: parseNumber(get("bitcoin_boost_mult_2"), 2),
       cap: parseNumber(get("bitcoin_boost_cap"), 2),
     },
+    bitcoinAverage200d:
+      Number.isFinite(parsedBtcAvg) && parsedBtcAvg > 0 ? parsedBtcAvg : null,
     notifyChannel: (channel === "browser" ? "browser" : "none") as NotifyChannel,
   };
 }
@@ -173,6 +177,12 @@ export function settingsToKeyValues(settings: Settings): Record<SettingsKey, str
     bitcoin_boost_threshold_2: String(settings.bitcoinRule.threshold2),
     bitcoin_boost_mult_2: String(settings.bitcoinRule.multiplier2),
     bitcoin_boost_cap: String(settings.bitcoinRule.cap),
+    bitcoin_average_200d:
+      settings.bitcoinAverage200d != null &&
+      Number.isFinite(settings.bitcoinAverage200d) &&
+      settings.bitcoinAverage200d > 0
+        ? String(settings.bitcoinAverage200d)
+        : "",
     notify_channel: settings.notifyChannel,
     notify_email: DEFAULT_SETTINGS.notify_email,
     notify_telegram_chat_id: DEFAULT_SETTINGS.notify_telegram_chat_id,

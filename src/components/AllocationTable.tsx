@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { AllocationRow, HoldingLot, PriceQuote } from "@/src/domain/types";
-import { formatEur, formatPct, formatUnits } from "@/src/lib/format";
+import { formatMoney, formatPct, formatUnits } from "@/src/lib/format";
 import { PricePair } from "@/src/components/PricePair";
 
 export function AllocationTable({
@@ -79,7 +79,10 @@ export function AllocationTable({
                 />
                 <Stat label="Current" value={formatPct(row.currentPercent)} />
                 <Stat label="Target" value={formatPct(row.targetPercent)} />
-                <Stat label="EUR to target" value={formatEur(row.eurToTarget)} />
+                <Stat
+                  label={`${baseCurrency} to target`}
+                  value={formatMoney(row.eurToTarget, baseCurrency)}
+                />
               </dl>
             </li>
           );
@@ -97,7 +100,7 @@ export function AllocationTable({
             <th className="px-3 py-3 font-medium">Current</th>
             <th className="px-3 py-3 font-medium">Target</th>
             <th className="px-3 py-3 font-medium">Diff</th>
-            <th className="px-3 py-3 font-medium">EUR to target</th>
+            <th className="px-3 py-3 font-medium">{baseCurrency} to target</th>
           </tr>
         </thead>
         <tbody>
@@ -163,7 +166,7 @@ export function AllocationTable({
                   </span>
                 </td>
                 <td className="px-3 py-2.5 tabular-nums">
-                  {formatEur(row.eurToTarget)}
+                  {formatMoney(row.eurToTarget, baseCurrency)}
                 </td>
               </tr>
             );

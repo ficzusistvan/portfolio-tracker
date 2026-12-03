@@ -9,12 +9,22 @@ export async function POST(request: Request) {
       component?: string;
       priceEur?: number;
     };
-    if (!body.component || body.priceEur == null || !(body.priceEur > 0)) {
-      return jsonError("component and positive priceEur are required");
+    const price = Number(body.priceEur);
+    if (!body.component || !Number.isFinite(price) || !(price > 0)) {
+      return jsonError("component and positive price are required");
     }
     const storage = await getStorage();
-    const previous = await storage.listPrices();
-    const quotes = applyManualPrice(body.component, Number(body.priceEur), previous);
+    const [previous, settings] = await Promise.all([
+      storage.listPrices(),
+      storage.getSettings(),
+    ]);
+    const quotes = applyManualPrice(
+      body.component,
+      price,
+      previous,
+      new Date(),
+      settings.baseCurrency,
+    );
     await storage.upsertPrices(quotes);
     return jsonOk({
       quotes,

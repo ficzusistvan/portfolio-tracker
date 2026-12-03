@@ -49,3 +49,22 @@ export function buildHoldings(
 export function totalValueEur(holdings: Pick<Holding, "valueEur">[]): number {
   return holdings.reduce((sum, h) => sum + h.valueEur, 0);
 }
+
+/**
+ * Returns sorted distinct component names referenced in transactions that do not
+ * match any current component (e.g. after a component rename or typo).
+ */
+export function findOrphanedTransactionComponents(
+  components: readonly Pick<Component, "name">[],
+  transactions: readonly Pick<Transaction, "component" | "units">[],
+): string[] {
+  const known = new Set(components.map((c) => c.name));
+  const units = unitsByComponent(transactions as Transaction[]);
+  const orphaned: string[] = [];
+  for (const [name, qty] of units.entries()) {
+    if (!known.has(name) && Math.abs(qty) > 1e-12) {
+      orphaned.push(name);
+    }
+  }
+  return orphaned.sort((a, b) => a.localeCompare(b));
+}

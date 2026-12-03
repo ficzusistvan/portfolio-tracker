@@ -47,9 +47,16 @@ export default function SettingsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ settings }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        baseCurrencyChanged?: boolean;
+      };
       if (!res.ok) throw new Error(json.error ?? "Save failed");
-      setMessage("Settings saved.");
+      setMessage(
+        json.baseCurrencyChanged
+          ? "Settings saved. Base currency changed — refresh prices on the Dashboard before rebalancing."
+          : "Settings saved.",
+      );
       await reload();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Save failed");
@@ -85,9 +92,10 @@ export default function SettingsPage() {
           />
         </label>
         <label className="text-sm">
-          Default monthly deposit (EUR)
+          Default monthly deposit ({settings.baseCurrency})
           <input
             type="number"
+            min={0}
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={settings.defaultDeposit}
             onChange={(e) =>
@@ -119,9 +127,10 @@ export default function SettingsPage() {
           />
         </label>
         <label className="text-sm">
-          Minimum order size (EUR)
+          Minimum order size ({settings.baseCurrency})
           <input
             type="number"
+            min={0}
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={settings.minOrderEur}
             onChange={(e) =>

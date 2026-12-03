@@ -1,53 +1,90 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { RebalancePlan } from "@/src/domain/types";
 import { formatPlanAsCsv, formatPlanAsText } from "@/src/domain/rebalance";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
-import { formatEur, formatPct, formatUnits } from "@/src/lib/format";
+import { formatMoney, formatPct, formatUnits } from "@/src/lib/format";
 
 export default function RebalancePage() {
   const { data, loading, error, reload } = usePortfolio();
-  const [deposit, setDeposit] = useState<string>("");
+  const [depositInput, setDepositInput] = useState<string | null>(null);
   const [plan, setPlan] = useState<RebalancePlan | null>(null);
-  const [btcAvg, setBtcAvg] = useState<string>("");
+  const [btcAvgInput, setBtcAvgInput] = useState<string | null>(null);
+  const [preferredVenues, setPreferredVenues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+
+  const deposit =
+    depositInput ?? (data ? String(data.settings.defaultDeposit) : "");
+  const btcAvg =
+    btcAvgInput ??
+    (data?.settings.bitcoinAverage200d != null && data.settings.bitcoinAverage200d > 0
+      ? String(Math.round(data.settings.bitcoinAverage200d * 100) / 100)
+      : "");
+
+  const baseCurrency = data?.settings.baseCurrency || "EUR";
+  const money = useCallback(
+    (value: number) => formatMoney(value, plan?.baseCurrency || baseCurrency),
+    [plan?.baseCurrency, baseCurrency],
+  );
+
+  // Use the aggregated position's group so split-group tickers match the dashboard.
   const groupByName = useMemo(() => {
     const groups = new Map<string, string>();
-    for (const component of data?.components ?? []) {
-      if (component.group) groups.set(component.name, component.group);
+    for (const row of data?.allocation ?? []) {
+      if (row.group) groups.set(row.component, row.group);
     }
     return groups;
-  }, [data?.components]);
+  }, [data?.allocation]);
 
-  useEffect(() => {
-    if (data && deposit === "") {
-      setDeposit(String(data.settings.defaultDeposit));
-    }
-  }, [data, deposit]);
-
-  const calculate = useCallback(async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const res = await fetch("/api/rebalance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          depositEur: Number(deposit),
-          bitcoinAverage200d: btcAvg ? Number(btcAvg) : undefined,
-        }),
+  const sharedTickerOptions = useMemo(() => {
+    const byTicker = new Map<string, { ticker: string; names: string[] }>();
+    for (const row of data?.allocation ?? []) {
+      const ticker = row.ticker.trim();
+      if (!ticker || row.lots.length <= 1) continue;
+      byTicker.set(ticker.toLocaleLowerCase(), {
+        ticker,
+        names: row.lots.map((lot) => lot.component),
       });
-      const json = (await res.json()) as { plan?: RebalancePlan; error?: string };
-      if (!res.ok || !json.plan) throw new Error(json.error ?? "Calculate failed");
-      setPlan(json.plan);
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Calculate failed");
-    } finally {
-      setBusy(false);
     }
-  }, [deposit, btcAvg]);
+    return byTicker;
+  }, [data?.allocation]);
+
+  const calculate = useCallback(
+    async (venueOverrides?: Record<string, string>) => {
+      setBusy(true);
+      setMessage(null);
+      try {
+        const venues = venueOverrides ?? preferredVenues;
+        const res = await fetch("/api/rebalance", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            depositEur: deposit === "" ? 0 : Number(deposit),
+            bitcoinAverage200d: btcAvg ? Number(btcAvg) : undefined,
+            preferredVenues: Object.keys(venues).length > 0 ? venues : undefined,
+          }),
+        });
+        const json = (await res.json()) as { plan?: RebalancePlan; error?: string };
+        if (!res.ok || !json.plan) throw new Error(json.error ?? "Calculate failed");
+        setPlan(json.plan);
+      } catch (e) {
+        setMessage(e instanceof Error ? e.message : "Calculate failed");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [deposit, btcAvg, preferredVenues],
+  );
+
+  const onChangeVenue = (ticker: string, componentName: string) => {
+    const next = { ...preferredVenues, [ticker.toLocaleLowerCase()]: componentName };
+    setPreferredVenues(next);
+    if (plan) {
+      void calculate(next);
+    }
+  };
 
   const saveHistory = async () => {
     if (!plan) return;
@@ -99,6 +136,14 @@ export default function RebalancePage() {
   }
   if (!data) return null;
 
+  const missingPrices = data.components
+    .filter((c) => c.targetPercent > 0)
+    .filter((c) => {
+      const quote = data.prices.find((p) => p.component === c.name);
+      return !quote || !(quote.priceEur > 0);
+    })
+    .map((c) => c.name);
+
   return (
     <div className="space-y-6">
       <section>
@@ -111,30 +156,42 @@ export default function RebalancePage() {
         </p>
       </section>
 
+      {missingPrices.length > 0 && (
+        <div className="rounded-md bg-[var(--over-bg)] px-3 py-2 text-sm text-[var(--over)]">
+          Missing price for: {missingPrices.join(", ")}. Refresh prices on the Dashboard or enter a manual price before rebalancing.
+        </div>
+      )}
+
+      {(data.orphanedTransactions?.length ?? 0) > 0 && (
+        <div className="rounded-md bg-[var(--over-bg)] px-3 py-2 text-sm text-[var(--over)]">
+          Transactions reference unknown component(s): {data.orphanedTransactions?.join(", ")}. They are excluded from current holdings.
+        </div>
+      )}
+
       <section className="surface space-y-4 rounded p-4">
         <label className="block text-sm">
-          Investment amount (EUR)
+          Investment amount ({baseCurrency})
           <input
             type="number"
             min={0}
             step="1"
             value={deposit}
-            onChange={(e) => setDeposit(e.target.value)}
+            onChange={(e) => setDepositInput(e.target.value)}
             className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
           />
         </label>
 
         {data.settings.bitcoinRule.enabled && (
           <label className="block text-sm">
-            Bitcoin 200-day average (EUR) — optional for boost rule
+            Bitcoin 200-day average ({baseCurrency}) — optional override for boost rule
             <input
               type="number"
               min={0}
-              step="1"
+              step="any"
               value={btcAvg}
-              onChange={(e) => setBtcAvg(e.target.value)}
+              onChange={(e) => setBtcAvgInput(e.target.value)}
               className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
-              placeholder="Required to apply Bitcoin boost"
+              placeholder="Auto-filled on price refresh, or enter manually"
             />
           </label>
         )}
@@ -155,18 +212,26 @@ export default function RebalancePage() {
 
       {plan && (
         <section className="space-y-4">
+          {(plan.warnings ?? []).length > 0 && (
+            <div className="space-y-1 rounded-md bg-[var(--over-bg)] px-3 py-2 text-sm text-[var(--over)]">
+              {(plan.warnings ?? []).map((warning) => (
+                <p key={warning}>{warning}</p>
+              ))}
+            </div>
+          )}
+
           <div className="surface grid gap-3 rounded p-4 sm:grid-cols-3">
             <div>
               <p className="text-xs text-[var(--muted)]">Deposit</p>
-              <p className="font-display text-xl">{formatEur(plan.depositEur)}</p>
+              <p className="font-display text-xl">{money(plan.depositEur)}</p>
             </div>
             <div>
-              <p className="text-xs text-[var(--muted)]">New total</p>
-              <p className="font-display text-xl">{formatEur(plan.newTotalEur)}</p>
+              <p className="text-xs text-[var(--muted)]">New invested total</p>
+              <p className="font-display text-xl">{money(plan.newTotalEur)}</p>
             </div>
             <div>
               <p className="text-xs text-[var(--muted)]">Leftover cash</p>
-              <p className="font-display text-xl">{formatEur(plan.leftoverEur)}</p>
+              <p className="font-display text-xl">{money(plan.leftoverEur)}</p>
             </div>
           </div>
 
@@ -179,61 +244,86 @@ export default function RebalancePage() {
                   : "Boost not applied (price at/above average or no BTC share)."}
               </p>
               <ul className="mt-2 space-y-1 tabular-nums">
-                <li>Price: {formatEur(plan.bitcoinBoost.price)}</li>
-                <li>200-day average: {formatEur(plan.bitcoinBoost.average200d)}</li>
+                <li>Price: {money(plan.bitcoinBoost.price)}</li>
+                <li>200-day average: {money(plan.bitcoinBoost.average200d)}</li>
                 <li>
                   Discount: {(plan.bitcoinBoost.discountFraction * 100).toFixed(1)}%
                 </li>
                 <li>
-                  BTC amount: {formatEur(plan.bitcoinBoost.bitcoinAmountBefore)} →{" "}
-                  {formatEur(plan.bitcoinBoost.bitcoinAmountAfter)}
+                  BTC amount: {money(plan.bitcoinBoost.bitcoinAmountBefore)} →{" "}
+                  {money(plan.bitcoinBoost.bitcoinAmountAfter)}
                 </li>
               </ul>
             </div>
           )}
 
           <ul className="space-y-2 md:hidden">
-            {plan.lines.map((line) => (
-              <li key={line.component} className="surface rounded p-3">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 font-medium">
-                    {line.component}
-                    {groupByName.get(line.component) && (
-                      <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
-                        {groupByName.get(line.component)}
-                      </span>
-                    )}
-                    {(line.alsoHeldAt ?? []).length > 0 && (
-                      <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
-                        Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
-                      </span>
-                    )}
-                    {line.skippedForMinOrder && (
-                      <span className="mt-0.5 block text-xs font-normal text-[var(--over)]">
-                        skipped (min order)
-                      </span>
-                    )}
-                  </p>
-                  <p className="shrink-0 font-medium tabular-nums">
-                    {formatEur(line.amountEur)}
-                  </p>
-                </div>
-                <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-[var(--muted)]">Units</dt>
-                    <dd className="tabular-nums">{formatUnits(line.units)}</dd>
+            {plan.lines.map((line) => {
+              const tickerOptions = line.ticker
+                ? sharedTickerOptions.get(line.ticker.toLocaleLowerCase())
+                : undefined;
+              return (
+                <li key={line.component} className="surface rounded p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="min-w-0 font-medium">
+                      {line.component}
+                      {groupByName.get(line.component) && (
+                        <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
+                          {groupByName.get(line.component)}
+                        </span>
+                      )}
+                      {(line.alsoHeldAt ?? []).length > 0 && (
+                        <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
+                          Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
+                        </span>
+                      )}
+                      {tickerOptions && (
+                        <label className="mt-1 flex items-center gap-1.5 text-xs font-normal text-[var(--muted)]">
+                          Buy at:
+                          <select
+                            className="rounded border border-[var(--border)] bg-[var(--input-bg)] px-1.5 py-0.5 text-xs"
+                            value={line.component}
+                            onChange={(e) => onChangeVenue(tickerOptions.ticker, e.target.value)}
+                          >
+                            {tickerOptions.names.map((name) => (
+                              <option key={name} value={name}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {line.skippedForMinOrder && (
+                        <span className="mt-0.5 block text-xs font-normal text-[var(--over)]">
+                          skipped (min order)
+                        </span>
+                      )}
+                    </p>
+                    <p className="shrink-0 font-medium tabular-nums">
+                      {money(line.amountEur)}
+                    </p>
                   </div>
-                  <div>
-                    <dt className="text-xs text-[var(--muted)]">Result</dt>
-                    <dd className="tabular-nums">{formatPct(line.resultingPercent)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-[var(--muted)]">Target</dt>
-                    <dd className="tabular-nums">{formatPct(line.targetPercent)}</dd>
-                  </div>
-                </dl>
-              </li>
-            ))}
+                  <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Price</dt>
+                      <dd className="tabular-nums">{money(line.priceEur)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Units</dt>
+                      <dd className="tabular-nums">{formatUnits(line.units)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Result</dt>
+                      <dd className="tabular-nums">{formatPct(line.resultingPercent)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[var(--muted)]">Target</dt>
+                      <dd className="tabular-nums">{formatPct(line.targetPercent)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              );
+            })}
           </ul>
 
           <div className="surface hidden overflow-x-auto rounded md:block">
@@ -241,50 +331,75 @@ export default function RebalancePage() {
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
                   <th className="px-3 py-3 font-medium">Component</th>
-                  <th className="px-3 py-3 font-medium">Buy EUR</th>
+                  <th className="px-3 py-3 font-medium">Price ({plan.baseCurrency || baseCurrency})</th>
+                  <th className="px-3 py-3 font-medium">Buy ({plan.baseCurrency || baseCurrency})</th>
                   <th className="px-3 py-3 font-medium">Units</th>
                   <th className="px-3 py-3 font-medium">Result %</th>
                   <th className="px-3 py-3 font-medium">Target %</th>
                 </tr>
               </thead>
               <tbody>
-                {plan.lines.map((line) => (
-                  <tr
-                    key={line.component}
-                    className="border-b border-[var(--border)]/70"
-                  >
-                    <td className="px-3 py-2.5">
-                      {line.component}
-                      {groupByName.get(line.component) && (
-                        <span className="mt-0.5 block text-xs text-[var(--muted)]">
-                          {groupByName.get(line.component)}
-                        </span>
-                      )}
-                      {(line.alsoHeldAt ?? []).length > 0 && (
-                        <span className="mt-0.5 block text-xs text-[var(--muted)]">
-                          Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
-                        </span>
-                      )}
-                      {line.skippedForMinOrder && (
-                        <span className="ml-2 text-xs text-[var(--over)]">
-                          skipped (min order)
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {formatEur(line.amountEur)}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {formatUnits(line.units)}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {formatPct(line.resultingPercent)}
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {formatPct(line.targetPercent)}
-                    </td>
-                  </tr>
-                ))}
+                {plan.lines.map((line) => {
+                  const tickerOptions = line.ticker
+                    ? sharedTickerOptions.get(line.ticker.toLocaleLowerCase())
+                    : undefined;
+                  return (
+                    <tr
+                      key={line.component}
+                      className="border-b border-[var(--border)]/70"
+                    >
+                      <td className="px-3 py-2.5">
+                        {line.component}
+                        {groupByName.get(line.component) && (
+                          <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                            {groupByName.get(line.component)}
+                          </span>
+                        )}
+                        {(line.alsoHeldAt ?? []).length > 0 && (
+                          <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                            Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
+                          </span>
+                        )}
+                        {tickerOptions && (
+                          <label className="mt-1 inline-flex items-center gap-1.5 text-xs text-[var(--muted)]">
+                            Buy at:
+                            <select
+                              className="rounded border border-[var(--border)] bg-[var(--input-bg)] px-1.5 py-0.5 text-xs"
+                              value={line.component}
+                              onChange={(e) => onChangeVenue(tickerOptions.ticker, e.target.value)}
+                            >
+                              {tickerOptions.names.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
+                        {line.skippedForMinOrder && (
+                          <span className="ml-2 text-xs text-[var(--over)]">
+                            skipped (min order)
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {money(line.priceEur)}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {money(line.amountEur)}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {formatUnits(line.units)}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {formatPct(line.resultingPercent)}
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {formatPct(line.targetPercent)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

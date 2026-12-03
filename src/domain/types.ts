@@ -61,6 +61,8 @@ export interface Settings {
   scheduleTime: string;
   minOrderEur: number;
   bitcoinRule: BitcoinRuleSettings;
+  /** Latest fetched Bitcoin 200-day moving average in baseCurrency, if known. */
+  bitcoinAverage200d?: number | null;
   notifyChannel: NotifyChannel;
 }
 
@@ -137,6 +139,8 @@ export interface RebalancePlan {
   lines: BuyPlanLine[];
   leftoverEur: number;
   bitcoinBoost: BitcoinBoostInfo | null;
+  baseCurrency?: string;
+  warnings?: string[];
 }
 
 export interface RebalanceHistoryRecord {

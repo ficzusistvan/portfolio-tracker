@@ -254,15 +254,17 @@ describe("PriceRefreshService", () => {
     expect(merged[0].source).toMatch(/stale/);
   });
 
-  it("applies manual prices with manual status", () => {
+  it("applies manual prices with manual status and configured baseCurrency", () => {
     const next = applyManualPrice(
       "World",
       95,
       [],
       new Date("2024-01-03T00:00:00Z"),
+      "USD",
     );
     expect(next[0].status).toBe("manual");
     expect(next[0].priceEur).toBe(95);
+    expect(next[0].currency).toBe("USD");
     expect(next[0].source).toBe("manual");
   });
 });

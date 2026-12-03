@@ -12,6 +12,8 @@ export interface PortfolioResponse {
   settings: Settings;
   totalValueEur: number;
   targetsValid: boolean;
+  targetError?: string | null;
+  orphanedTransactions?: string[];
   lastPriceUpdate: string | null;
   pendingWrites: number;
   valueHistory: Array<{ date: string; totalEur: number }>;

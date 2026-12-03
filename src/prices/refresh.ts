@@ -123,18 +123,20 @@ export function mergeWithPreviousPrices(
 
 export function applyManualPrice(
   component: string,
-  priceEur: number,
+  priceInBase: number,
   previous: PriceQuote[],
   now = new Date(),
+  baseCurrency = "EUR",
 ): PriceQuote[] {
+  const currency = baseCurrency.trim().toUpperCase() || "EUR";
   const others = previous.filter((p) => p.component !== component);
   return [
     ...others,
     {
       component,
-      lastPrice: priceEur,
-      currency: "EUR",
-      priceEur,
+      lastPrice: priceInBase,
+      currency,
+      priceEur: priceInBase,
       source: "manual",
       updatedAt: now.toISOString(),
       status: "manual",

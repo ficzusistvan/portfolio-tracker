@@ -1,9 +1,17 @@
 import { buildAllocation } from "@/src/domain/allocation";
 import { aggregateByTicker } from "@/src/domain/ticker";
 import { buildGroupAllocation, type GroupAllocation } from "@/src/domain/groups";
-import { buildHoldings, totalValueEur } from "@/src/domain/holdings";
+import {
+  buildHoldings,
+  findOrphanedTransactionComponents,
+  totalValueEur,
+} from "@/src/domain/holdings";
 import { sortByName } from "@/src/domain/sort";
-import { targetsSumTo100 } from "@/src/domain/targets";
+import {
+  targetConflict,
+  targetsSumTo100,
+  validateComponentNames,
+} from "@/src/domain/targets";
 import type {
   AllocationRow,
   Component,
@@ -23,6 +31,8 @@ export interface PortfolioSnapshot {
   settings: Settings;
   totalValueEur: number;
   targetsValid: boolean;
+  targetError: string | null;
+  orphanedTransactions: string[];
   lastPriceUpdate: string | null;
   pendingWrites: number;
   priceHistory: PriceHistoryRow[];
@@ -43,7 +53,18 @@ export async function loadPortfolioSnapshot(
 
   const namedComponents = sortByName(components, (component) => component.name);
   const holdings = buildHoldings(namedComponents, transactions, prices);
-  const allocation = buildAllocation(aggregateByTicker(holdings));
+  const nameError = validateComponentNames(namedComponents);
+  const conflict = targetConflict(namedComponents);
+  const targetError = nameError ?? conflict;
+
+  // Avoid crashing /api/portfolio when a sheet edit creates a target conflict,
+  // so the user can still open /components and fix the configuration.
+  const positions = conflict ? holdings : aggregateByTicker(holdings);
+  const allocation = buildAllocation(positions);
+  const orphanedTransactions = findOrphanedTransactionComponents(
+    namedComponents,
+    transactions,
+  );
   const lastPriceUpdate =
     prices
       .map((p) => p.updatedAt)
@@ -58,8 +79,10 @@ export async function loadPortfolioSnapshot(
     groups: buildGroupAllocation(allocation),
     prices,
     settings,
-    totalValueEur: totalValueEur(holdings),
-    targetsValid: targetsSumTo100(components),
+    totalValueEur: totalValueEur(positions),
+    targetsValid: !nameError && targetsSumTo100(namedComponents),
+    targetError,
+    orphanedTransactions,
     lastPriceUpdate,
     pendingWrites: storage.pendingWriteCount(),
     priceHistory,

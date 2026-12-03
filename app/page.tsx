@@ -7,7 +7,7 @@ import { GroupAllocation } from "@/src/components/GroupAllocation";
 import { ValueChart } from "@/src/components/ValueChart";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import { compareNames } from "@/src/domain/sort";
-import { formatEur, formatTimestamp } from "@/src/lib/format";
+import { formatMoney, formatTimestamp } from "@/src/lib/format";
 
 export default function DashboardPage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -94,7 +94,7 @@ export default function DashboardPage() {
           </button>
           {!data.targetsValid && (
             <span className="rounded-md bg-[var(--over-bg)] px-2 py-1 text-xs text-[var(--over)]">
-              Targets must sum to 100%
+              {data.targetError ?? "Targets must sum to 100%"}
             </span>
           )}
           {data.pendingWrites > 0 && (
@@ -105,6 +105,12 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {(data.orphanedTransactions?.length ?? 0) > 0 && (
+        <div className="rounded-md bg-[var(--over-bg)] px-3 py-2 text-sm text-[var(--over)]">
+          Transactions exist for unknown component(s): {data.orphanedTransactions?.join(", ")}. Update their component name or restore the component so they are included in holdings.
+        </div>
+      )}
+
       {refreshMsg && (
         <p className="text-sm text-[var(--muted)]">{refreshMsg}</p>
       )}
@@ -114,7 +120,7 @@ export default function DashboardPage() {
           Total portfolio value
         </p>
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[var(--accent)] sm:text-4xl">
-          {formatEur(data.totalValueEur)}
+          {formatMoney(data.totalValueEur, data.settings.baseCurrency)}
         </p>
       </section>
 

@@ -11,7 +11,12 @@ import {
 } from "@/src/domain/groups";
 import { compareNames } from "@/src/domain/sort";
 import type { Component, ComponentType, PriceQuote } from "@/src/domain/types";
-import { sumTargetPercents, targetConflict, targetsSumTo100 } from "@/src/domain/targets";
+import {
+  sumTargetPercents,
+  targetConflict,
+  targetsSumTo100,
+  validateComponentNames,
+} from "@/src/domain/targets";
 import { dedupeByTicker, rowIdentity, tickersInSeveralGroups } from "@/src/domain/ticker";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 
@@ -96,9 +101,10 @@ export default function ComponentsPage() {
   }, [data]);
 
   const sum = useMemo(() => sumTargetPercents(rows), [rows]);
-  const conflict = useMemo(() => targetConflict(rows), [rows]);
+  const nameError = useMemo(() => validateComponentNames(rows), [rows]);
+  const conflict = useMemo(() => nameError ?? targetConflict(rows), [nameError, rows]);
   const splitGroups = useMemo(() => tickersInSeveralGroups(rows), [rows]);
-  const valid = targetsSumTo100(rows);
+  const valid = !nameError && targetsSumTo100(rows);
   const sections = useMemo(
     () => sectionsFor(rows, groupAnchor),
     [rows, groupAnchor],
@@ -164,9 +170,18 @@ export default function ComponentsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ components: withoutIds(rows) }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        orphanedTransactions?: string[];
+      };
       if (!res.ok) throw new Error(json.error ?? "Save failed");
-      setMessage("Components saved.");
+      if (json.orphanedTransactions && json.orphanedTransactions.length > 0) {
+        setMessage(
+          `Components saved. Warning: transactions exist for renamed/removed component(s): ${json.orphanedTransactions.join(", ")}.`,
+        );
+      } else {
+        setMessage("Components saved.");
+      }
       await reload();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Save failed");

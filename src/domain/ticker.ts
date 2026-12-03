@@ -49,12 +49,20 @@ export interface TargetInspection {
 /**
  * One target per ticker. Rows that share a ticker count once.
  * Different targets on the same ticker are a conflict, not two weights.
+ * Negative or non-finite targets are rejected.
  */
 export function inspectTargets(rows: readonly TargetRow[]): TargetInspection {
   const seen = new Map<string, { label: string; target: number; others: number[] }>();
+  const invalid: string[] = [];
 
   rows.forEach((row, index) => {
     const { key, label } = rowIdentity(row, index);
+    if (!Number.isFinite(row.targetPercent) || row.targetPercent < 0) {
+      invalid.push(
+        `${label} has an invalid target (${row.targetPercent}%). Targets must be 0% or higher.`,
+      );
+      return;
+    }
     const existing = seen.get(key);
     if (!existing) {
       seen.set(key, { label, target: row.targetPercent, others: [] });
@@ -65,7 +73,7 @@ export function inspectTargets(rows: readonly TargetRow[]): TargetInspection {
     }
   });
 
-  const conflicts: string[] = [];
+  const conflicts: string[] = [...invalid];
   let sum = 0;
   for (const entry of seen.values()) {
     sum += entry.target;
@@ -119,21 +127,49 @@ function lotFrom(holding: Holding): HoldingLot {
   };
 }
 
-function chooseVenue(holdings: Holding[]): Holding {
+function chooseVenue(
+  holdings: Holding[],
+  preferredComponent?: string,
+): Holding {
+  if (preferredComponent) {
+    const wanted = preferredComponent.trim().toLocaleLowerCase();
+    const matched = holdings.find(
+      (holding) => holding.component.trim().toLocaleLowerCase() === wanted,
+    );
+    if (matched) return matched;
+  }
   return [...holdings].sort((a, b) => {
     if (b.valueEur !== a.valueEur) return b.valueEur - a.valueEur;
+    const aHasPrice = a.priceEur > 0 ? 1 : 0;
+    const bHasPrice = b.priceEur > 0 ? 1 : 0;
+    if (bHasPrice !== aHasPrice) return bHasPrice - aHasPrice;
+    const aFrac = a.fractional ? 1 : 0;
+    const bFrac = b.fractional ? 1 : 0;
+    if (bFrac !== aFrac) return bFrac - aFrac;
     return compareNames(a.component, b.component);
   })[0];
 }
 
 /**
  * Collapse broker lots that share a ticker into one position.
- * The buy is assigned to the largest lot. A blank ticker is left alone.
- * Throws when the same ticker has two different targets.
+ * The buy is assigned to the preferred venue (if provided) or the largest lot.
+ * A blank ticker is left alone. Throws when the same ticker has two different targets.
  */
-export function aggregateByTicker(holdings: readonly Holding[]): Holding[] {
+export function aggregateByTicker(
+  holdings: readonly Holding[],
+  preferredVenues?: Record<string, string>,
+): Holding[] {
   const groups = new Map<string, Holding[]>();
   const order: string[] = [];
+  const normalizedPreferences = new Map<string, string>();
+  if (preferredVenues) {
+    for (const [ticker, componentName] of Object.entries(preferredVenues)) {
+      const key = ticker.trim().toLocaleLowerCase();
+      if (key && componentName.trim()) {
+        normalizedPreferences.set(key, componentName.trim());
+      }
+    }
+  }
 
   holdings.forEach((holding, index) => {
     const { key } = rowIdentity(
@@ -170,25 +206,48 @@ export function aggregateByTicker(holdings: readonly Holding[]): Holding[] {
       throw new Error(inspection.conflict);
     }
 
-    const venue = chooseVenue(lots);
-    const price =
-      venue.priceEur > 0
-        ? venue.priceEur
-        : (lots.find((lot) => lot.priceEur > 0)?.priceEur ?? 0);
-    const groupKeys = new Set(lots.map((lot) => groupSectionKey(lot.group)));
-    const combinedLots = lots.flatMap((lot) =>
+    // Resolve a shared price first so lots whose own quote failed are still
+    // valued consistently using the ticker's valid price.
+    const pricedLots = lots.filter((lot) => lot.priceEur > 0);
+    const sharedPrice =
+      pricedLots.length > 0
+        ? chooseVenue(pricedLots).priceEur
+        : 0;
+
+    const normalizedLots = lots.map((lot) => {
+      if (lot.priceEur > 0 || sharedPrice <= 0) return lot;
+      const valueEur = lot.units * sharedPrice;
+      return {
+        ...lot,
+        priceEur: sharedPrice,
+        valueEur,
+        lots: lot.lots?.length
+          ? lot.lots.map((entry) => ({
+              ...entry,
+              valueEur: entry.units * sharedPrice,
+            }))
+          : [{ ...lotFrom(lot), valueEur }],
+      };
+    });
+
+    const tickerKey = normalizedLots[0].ticker.trim().toLocaleLowerCase();
+    const preferred = tickerKey ? normalizedPreferences.get(tickerKey) : undefined;
+    const venue = chooseVenue(normalizedLots, preferred);
+    const price = venue.priceEur > 0 ? venue.priceEur : sharedPrice;
+    const groupKeys = new Set(normalizedLots.map((lot) => groupSectionKey(lot.group)));
+    const combinedLots = normalizedLots.flatMap((lot) =>
       lot.lots?.length ? lot.lots : [lotFrom(lot)],
     );
-    const others = lots
+    const others = normalizedLots
       .filter((lot) => lot.component !== venue.component)
       .map((lot) => lot.component)
       .sort(compareNames);
 
     return {
       component: venue.component,
-      units: lots.reduce((sum, lot) => sum + lot.units, 0),
+      units: normalizedLots.reduce((sum, lot) => sum + lot.units, 0),
       priceEur: price,
-      valueEur: lots.reduce((sum, lot) => sum + lot.valueEur, 0),
+      valueEur: normalizedLots.reduce((sum, lot) => sum + lot.valueEur, 0),
       targetPercent: venue.targetPercent,
       fractional: venue.fractional,
       type: venue.type,

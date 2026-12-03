@@ -22,6 +22,18 @@ export async function POST() {
     const quotes = mergeWithPreviousPrices(result.quotes, previous);
     await storage.upsertPrices(quotes);
 
+    if (
+      result.bitcoinAverage200d != null &&
+      Number.isFinite(result.bitcoinAverage200d) &&
+      result.bitcoinAverage200d > 0 &&
+      settings.bitcoinAverage200d !== result.bitcoinAverage200d
+    ) {
+      await storage.saveSettings({
+        ...settings,
+        bitcoinAverage200d: result.bitcoinAverage200d,
+      });
+    }
+
     const today = new Date().toISOString().slice(0, 10);
     const history = await storage.listPriceHistory();
     const alreadySnapshotted = history.some((h) => h.date === today);

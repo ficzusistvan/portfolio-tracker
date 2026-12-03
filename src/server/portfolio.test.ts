@@ -53,4 +53,45 @@ describe("loadPortfolioSnapshot", () => {
       { date: "2024-01-02", totalEur: 100 },
     ]);
   });
+
+  it("loads without crashing on a shared-ticker target conflict and surfaces orphaned transactions", async () => {
+    const storage = new InMemoryStorage();
+    await storage.ensureReady();
+    await storage.saveComponents([
+      {
+        name: "VWCE (A)",
+        type: "etf",
+        ticker: "VWCE.DE",
+        currency: "EUR",
+        broker: "A",
+        group: "Equities",
+        targetPercent: 60,
+        fractional: false,
+      },
+      {
+        name: "VWCE (B)",
+        type: "etf",
+        ticker: "VWCE.DE",
+        currency: "EUR",
+        broker: "B",
+        group: "Equities",
+        targetPercent: 40,
+        fractional: false,
+      },
+    ]);
+    await storage.appendTransaction({
+      date: "2024-01-01",
+      component: "Renamed ETF",
+      units: 5,
+      price: 100,
+      currency: "EUR",
+      note: "",
+    });
+
+    const snapshot = await loadPortfolioSnapshot(storage);
+    expect(snapshot.targetsValid).toBe(false);
+    expect(snapshot.targetError).toMatch(/different targets/);
+    expect(snapshot.components).toHaveLength(2);
+    expect(snapshot.orphanedTransactions).toEqual(["Renamed ETF"]);
+  });
 });

@@ -120,4 +120,64 @@ describe("shared ticker targets", () => {
       { ticker: "VWCE.DE", name: "VWCE (Tradeville)", targetPercent: 100, group: "Satellite" },
     ])).toEqual(["VWCE.DE"]);
   });
+
+  it("values an unpriced sibling lot using the shared ticker price", () => {
+    const [position] = aggregateByTicker([
+      lot({
+        component: "VWCE (XTB)",
+        ticker: "VWCE.DE",
+        targetPercent: 100,
+        units: 100,
+        priceEur: 0,
+        valueEur: 0,
+      }),
+      lot({
+        component: "VWCE (Tradeville)",
+        ticker: "VWCE.DE",
+        targetPercent: 100,
+        units: 5,
+        priceEur: 120,
+        valueEur: 600,
+      }),
+    ]);
+    expect(position.units).toBe(105);
+    expect(position.priceEur).toBe(120);
+    expect(position.valueEur).toBeCloseTo(12600);
+    expect(position.component).toBe("VWCE (XTB)");
+  });
+
+  it("routes buys to preferredVenues with that lot's fractional setting", () => {
+    const plan = calculateRebalance(
+      [
+        lot({
+          component: "VWCE (Legacy)",
+          ticker: "VWCE.DE",
+          targetPercent: 100,
+          units: 50,
+          priceEur: 100,
+          valueEur: 5000,
+          fractional: false,
+        }),
+        lot({
+          component: "VWCE (Active)",
+          ticker: "VWCE.DE",
+          targetPercent: 100,
+          units: 1,
+          priceEur: 100,
+          valueEur: 100,
+          fractional: true,
+        }),
+      ],
+      {
+        depositEur: 50,
+        preferredVenues: { "VWCE.DE": "VWCE (Active)" },
+      },
+    );
+    expect(plan.lines).toHaveLength(1);
+    expect(plan.lines[0].component).toBe("VWCE (Active)");
+    expect(plan.lines[0].alsoHeldAt).toEqual(["VWCE (Legacy)"]);
+    expect(plan.lines[0].units).toBeCloseTo(0.5);
+    expect(plan.lines[0].amountEur).toBeCloseTo(50);
+    expect(plan.leftoverEur).toBeCloseTo(0);
+  });
 });

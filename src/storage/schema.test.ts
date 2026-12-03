@@ -137,6 +137,8 @@ describe("InMemoryStorage", () => {
       planJson: [
         {
           component: "Bitcoin",
+          ticker: "bitcoin",
+          alsoHeldAt: [],
           amountEur: 100,
           units: 0.002,
           priceEur: 50000,

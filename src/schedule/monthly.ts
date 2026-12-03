@@ -1,4 +1,8 @@
+import { findBitcoinPosition } from "@/src/domain/bitcoin-boost";
 import { calculateRebalance } from "@/src/domain/rebalance";
+import { aggregateByTicker } from "@/src/domain/ticker";
+import type { BitcoinBoostInput } from "@/src/domain/types";
+import { formatMoney } from "@/src/lib/format";
 import { createPriceRefreshService } from "@/src/prices/factory";
 import {
   mergeWithPreviousPrices,
@@ -47,7 +51,7 @@ export async function runScheduledRebalance(
   lineCount: number;
 }> {
   await storage.ensureReady();
-  const settings = await storage.getSettings();
+  let settings = await storage.getSettings();
 
   const components = await storage.listComponents();
   const previous = await storage.listPrices();
@@ -60,10 +64,42 @@ export async function runScheduledRebalance(
   const quotes = mergeWithPreviousPrices(result.quotes, previous);
   await storage.upsertPrices(quotes);
 
+  if (
+    result.bitcoinAverage200d != null &&
+    Number.isFinite(result.bitcoinAverage200d) &&
+    result.bitcoinAverage200d > 0 &&
+    settings.bitcoinAverage200d !== result.bitcoinAverage200d
+  ) {
+    settings = {
+      ...settings,
+      bitcoinAverage200d: result.bitcoinAverage200d,
+    };
+    await storage.saveSettings(settings);
+  }
+
   const snapshot = await loadPortfolioSnapshot(storage);
+  const btcAverage =
+    result.bitcoinAverage200d ?? settings.bitcoinAverage200d ?? null;
+
+  let bitcoinBoost: BitcoinBoostInput | undefined;
+  if (settings.bitcoinRule.enabled && btcAverage != null && btcAverage > 0) {
+    const positions = aggregateByTicker(snapshot.holdings);
+    const btc = findBitcoinPosition(positions);
+    if (btc && btc.priceEur > 0) {
+      bitcoinBoost = {
+        bitcoinComponentName: btc.component,
+        price: btc.priceEur,
+        average200d: btcAverage,
+        settings: settings.bitcoinRule,
+      };
+    }
+  }
+
   const plan = calculateRebalance(snapshot.holdings, {
     depositEur: settings.defaultDeposit,
     minOrderEur: settings.minOrderEur,
+    bitcoinBoost,
+    baseCurrency: settings.baseCurrency,
   });
 
   await storage.appendRebalanceHistory({
@@ -75,13 +111,14 @@ export async function runScheduledRebalance(
   });
 
   if (settings.notifyChannel === "browser") {
+    const money = (value: number) => formatMoney(value, settings.baseCurrency);
     const buys = plan.lines
       .filter((l) => l.amountEur > 0)
-      .map((l) => `${l.component}: €${l.amountEur.toFixed(2)}`)
+      .map((l) => `${l.component}: ${money(l.amountEur)}`)
       .join("; ");
     enqueueBrowserNotification(
       "Monthly rebalance plan ready",
-      buys || `Deposit €${plan.depositEur.toFixed(2)} — no buys needed.`,
+      buys || `Deposit ${money(plan.depositEur)} — no buys needed.`,
     );
   }
 

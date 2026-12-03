@@ -17,7 +17,6 @@ export async function GET() {
     return jsonOk({
       ok: true,
       pendingWrites: storage.pendingWriteCount(),
-      storageMode: process.env.STORAGE_MODE ?? "memory",
     });
   } catch (error) {
     if (error instanceof GoogleNotConnectedError || isGoogleAuthError(error)) {
@@ -28,7 +27,6 @@ export async function GET() {
         ok: true,
         connected: false,
         pendingWrites: 0,
-        storageMode: process.env.STORAGE_MODE ?? "memory",
       });
     }
     if (error instanceof SchemaValidationError) {

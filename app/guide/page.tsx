@@ -35,10 +35,9 @@ export default function GuidePage() {
           .
         </p>
         <p className="max-w-3xl text-sm leading-relaxed text-[var(--muted)]">
-          With Google storage, your data lives in a spreadsheet named{" "}
+          Your data lives in a spreadsheet named{" "}
           <Code>portfolio-tracker</Code> in your own Drive. You can open that
-          sheet anytime and edit it by hand. In memory mode, the same steps
-          apply inside the app; nothing is written to Drive.
+          sheet anytime and edit it by hand.
         </p>
         <nav aria-label="On this page" className="flex flex-wrap gap-2 pt-1">
           {TOC.map((item) => (

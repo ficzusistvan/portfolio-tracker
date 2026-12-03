@@ -13,11 +13,7 @@ import {
 export async function POST() {
   try {
     const storage = await getStorage();
-    const mode = (process.env.STORAGE_MODE ?? "memory").toLowerCase();
-    const scopeKey =
-      mode === "google"
-        ? (googleSessionKey(await readGoogleSession()) ?? "default")
-        : "memory";
+    const scopeKey = googleSessionKey(await readGoogleSession()) ?? "default";
     const result = await runScheduledRebalance(storage, undefined, scopeKey);
     return jsonOk(result);
   } catch (error) {

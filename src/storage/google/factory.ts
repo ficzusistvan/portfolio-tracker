@@ -1,11 +1,8 @@
 import { GoogleNotConnectedError, createAuthorizedClient, getGoogleAuthConfigFromEnv, tokenIsPresent, type StoredToken } from "./auth";
 import { GoogleApiBackend } from "./google-backend";
 import { GoogleSheetsStorage } from "./sheets-storage";
-import { InMemoryStorage } from "../memory";
-import { mergeStoredTokens } from "./session";
 import type { Storage } from "../types";
-
-export type StorageMode = "memory" | "google";
+import { mergeStoredTokens } from "./session";
 
 export interface GoogleStorageOptions {
   token: StoredToken;
@@ -14,22 +11,12 @@ export interface GoogleStorageOptions {
 }
 
 /**
- * Resolve storage from env.
- * - STORAGE_MODE=memory → InMemoryStorage
- * - STORAGE_MODE=google → Google Sheets for the signed-in browser session
+ * Create Google Sheets storage for the signed-in browser session.
  */
 export async function createStorageFromEnv(
   env: NodeJS.ProcessEnv = process.env,
   google?: GoogleStorageOptions,
 ): Promise<Storage> {
-  const mode = (env.STORAGE_MODE ?? "memory").toLowerCase() as StorageMode;
-
-  if (mode === "memory") {
-    const store = new InMemoryStorage();
-    await store.ensureReady();
-    return store;
-  }
-
   if (!google || !tokenIsPresent(google.token)) {
     throw new GoogleNotConnectedError();
   }

@@ -315,19 +315,10 @@ function StoragePanel({
       {status ? (
         <>
           <p className="text-[var(--muted)]">
-            Storage mode: <code>{status.storageMode}</code>
+            Google account: {status.connected ? "connected" : "not connected"}.
+            Sign-in stays in this browser.
           </p>
-          {status.storageMode === "memory" ? (
-            <p className="text-[var(--muted)]">
-              Data stays in server memory for this process. It is not written to a Google Sheet.
-            </p>
-          ) : (
-            <p className="text-[var(--muted)]">
-              Google account: {status.connected ? "connected" : "not connected"}.
-              Sign-in stays in this browser.
-            </p>
-          )}
-          {status.storageMode === "google" && status.spreadsheetName ? (
+          {status.spreadsheetName ? (
             <p className="text-[var(--muted)]">
               Sheet:{" "}
               {sheetUrl ? (
@@ -340,26 +331,24 @@ function StoragePanel({
             </p>
           ) : null}
           {status.error ? <p className="text-[var(--danger)]">{status.error}</p> : null}
-          {status.storageMode === "google" ? (
-            <div className="flex flex-wrap gap-2 pt-1">
-              <a
-                href="/api/auth/google"
-                className="btn-secondary inline-block rounded px-3 py-2 text-sm"
+          <div className="flex flex-wrap gap-2 pt-1">
+            <a
+              href="/api/auth/google"
+              className="btn-secondary inline-block rounded px-3 py-2 text-sm"
+            >
+              {status.connected ? "Reconnect Google account" : "Connect Google account"}
+            </a>
+            {status.connected ? (
+              <button
+                type="button"
+                className="btn-secondary rounded px-3 py-2 text-sm"
+                disabled={disconnecting}
+                onClick={() => void disconnect()}
               >
-                {status.connected ? "Reconnect Google account" : "Connect Google account"}
-              </a>
-              {status.connected ? (
-                <button
-                  type="button"
-                  className="btn-secondary rounded px-3 py-2 text-sm"
-                  disabled={disconnecting}
-                  onClick={() => void disconnect()}
-                >
-                  {disconnecting ? "Disconnecting…" : "Disconnect"}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+                {disconnecting ? "Disconnecting…" : "Disconnect"}
+              </button>
+            ) : null}
+          </div>
         </>
       ) : null}
     </div>

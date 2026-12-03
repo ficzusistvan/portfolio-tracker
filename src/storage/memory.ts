@@ -30,7 +30,7 @@ import {
 import type { Storage } from "./types";
 
 /**
- * In-memory Storage for tests and local dry-runs.
+ * In-memory Storage for unit tests.
  * Seeds example components on first ensureReady().
  */
 export class InMemoryStorage implements Storage {

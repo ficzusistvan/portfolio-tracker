@@ -24,7 +24,6 @@ import { SchemaValidationError } from "@/src/storage/schema";
 import type { Storage } from "@/src/storage/types";
 import { googleSessionKey, readGoogleSession } from "./google-session";
 
-let memoryPromise: Promise<Storage> | null = null;
 let priceService: PriceRefreshService | null = null;
 let fxProvider: FrankfurterFxProvider | null = null;
 
@@ -33,7 +32,6 @@ const MAX_GOOGLE_ENTRIES = 50;
 const googleEntries = new Map<string, Promise<Storage>>();
 
 export function resetServerServices(): void {
-  memoryPromise = null;
   priceService = null;
   fxProvider = null;
   googleEntries.clear();
@@ -75,17 +73,6 @@ async function persistRefreshedSession(updated: StoredToken): Promise<void> {
 }
 
 async function loadStorage(): Promise<Storage> {
-  const mode = (process.env.STORAGE_MODE ?? "memory").toLowerCase();
-  if (mode !== "google") {
-    if (!memoryPromise) {
-      memoryPromise = createStorageFromEnv().catch((error) => {
-        memoryPromise = null;
-        throw error;
-      });
-    }
-    return memoryPromise;
-  }
-
   const token = await readGoogleSession();
   if (!token || !tokenIsPresent(token)) {
     throw new GoogleNotConnectedError();

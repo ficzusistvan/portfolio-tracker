@@ -21,10 +21,6 @@ import {
 } from "@/src/storage/google/auth";
 
 async function resolveNotificationScope(): Promise<string | null> {
-  const mode = (process.env.STORAGE_MODE ?? "memory").toLowerCase();
-  if (mode !== "google") {
-    return "memory";
-  }
   const token = await readGoogleSession();
   if (!tokenIsPresent(token)) {
     return null;

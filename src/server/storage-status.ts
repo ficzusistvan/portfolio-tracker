@@ -8,22 +8,11 @@ import { GoogleSheetsStorage } from "@/src/storage/google/sheets-storage";
 import { SPREADSHEET_NAME } from "@/src/storage/schema";
 import type { Storage } from "@/src/storage/types";
 
-export type StorageMode = "memory" | "google";
-
 export interface StorageStatus {
-  storageMode: StorageMode;
   connected: boolean;
   spreadsheetName: string | null;
   spreadsheetId: string | null;
   error: string | null;
-}
-
-export function storageModeFromEnv(
-  env: Record<string, string | undefined>,
-): StorageMode {
-  return (env.STORAGE_MODE ?? "memory").toLowerCase() === "google"
-    ? "google"
-    : "memory";
 }
 
 export function tokenIsConnected(token: StoredToken | null): boolean {
@@ -48,22 +37,11 @@ export async function buildStorageStatus(options: {
   loadStorage?: () => Promise<Storage>;
 }): Promise<StorageStatus> {
   const env = options.env ?? process.env;
-  const storageMode = storageModeFromEnv(env);
-  if (storageMode === "memory") {
-    return {
-      storageMode,
-      connected: false,
-      spreadsheetName: null,
-      spreadsheetId: null,
-      error: null,
-    };
-  }
 
   try {
     getGoogleAuthConfigFromEnv(env);
   } catch (error) {
     return {
-      storageMode,
       connected: false,
       spreadsheetName: SPREADSHEET_NAME,
       spreadsheetId: null,
@@ -74,7 +52,6 @@ export async function buildStorageStatus(options: {
   const connected = tokenIsConnected(options.token ?? null);
   if (!connected || !options.loadStorage) {
     return {
-      storageMode,
       connected,
       spreadsheetName: SPREADSHEET_NAME,
       spreadsheetId: null,
@@ -85,7 +62,6 @@ export async function buildStorageStatus(options: {
   try {
     const storage = await options.loadStorage();
     return {
-      storageMode,
       connected: true,
       spreadsheetName: SPREADSHEET_NAME,
       spreadsheetId: spreadsheetIdOf(storage),
@@ -94,7 +70,6 @@ export async function buildStorageStatus(options: {
   } catch (error) {
     if (isGoogleAuthError(error)) {
       return {
-        storageMode,
         connected: false,
         spreadsheetName: SPREADSHEET_NAME,
         spreadsheetId: null,
@@ -102,7 +77,6 @@ export async function buildStorageStatus(options: {
       };
     }
     return {
-      storageMode,
       connected: true,
       spreadsheetName: SPREADSHEET_NAME,
       spreadsheetId: null,

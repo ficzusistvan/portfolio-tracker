@@ -6,10 +6,6 @@ import {
 } from "@/src/storage/google/auth";
 
 export async function GoogleSessionBanner() {
-  if ((process.env.STORAGE_MODE ?? "memory").toLowerCase() !== "google") {
-    return null;
-  }
-
   const pathname = (await headers()).get("x-pathname") ?? "";
   if (pathname === "/login") return null;
 

@@ -2,7 +2,7 @@
 
 **Single-user web app for long-term, buy-and-hold investors.** It never recommends selling. When you have new money to invest, it tells you how to split that deposit across your holdings so the portfolio moves back toward your target weights.
 
-Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) in your own Drive (no separate database). You can open or edit the sheet anytime. Optional local “memory” mode is available for demos without Google.
+Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) in your own Drive (no separate database). You can open or edit the sheet anytime.
 
 | | |
 |---|---|
@@ -29,16 +29,16 @@ Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) i
 - Monthly schedule checked while the site is open, plus browser notifications
 - Optional `APP_PASSWORD` gate
 
-## Quick start (memory mode)
+## Quick start
 
 ```bash
 npm install --legacy-peer-deps
 cp .env.example .env
-# STORAGE_MODE=memory
+# Fill in GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Example components are seeded automatically.
+Open [http://localhost:3000](http://localhost:3000) and connect Google (see below).
 
 ```bash
 npm test
@@ -58,7 +58,6 @@ Sign-in is a normal Google OAuth flow. The refresh token stays in an encrypted h
 5. Put credentials in `.env` (local) or in the Vercel project environment:
 
 ```env
-STORAGE_MODE=google
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
 GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
@@ -113,7 +112,7 @@ FX uses Frankfurter (ECB). Swap `FrankfurterFxProvider` the same way.
 ## Architecture
 
 - `src/domain` — pure rebalance math (no I/O), Vitest-covered
-- `src/storage` — `Storage` interface, in-memory fake, Google Sheets adapter + write queue
+- `src/storage` — `Storage` interface, Google Sheets adapter + write queue (in-memory fake for tests)
 - `src/prices` — swappable providers + FX
 - `app/api/*` — Next.js route handlers
 - `app/*` — UI (Dashboard, Rebalance, Components, Transactions, Settings)

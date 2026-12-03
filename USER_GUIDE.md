@@ -95,7 +95,7 @@ Fix wrong tickers on **Components**, then refresh again.
 
 | Setting | Meaning |
 |---------|---------|
-| Base currency | `EUR`, `USD`, or `RON`. Changing it invalidates cached prices — refresh prices on the Dashboard before rebalancing |
+| Base currency | `EUR`, `USD`, or `RON`. Prices and values across the app are shown in all 3 currencies (with your base or native currency first). Changing it invalidates cached prices — refresh prices on the Dashboard before rebalancing |
 | Default monthly deposit | Prefills the Rebalance amount in your base currency |
 | Schedule day + time | When the app can auto-run a plan (day `1`–`28`, `HH:MM`) and notify you |
 | Minimum order size | Orders below this amount (including after whole-share rounding) are skipped and redistributed across remaining underweight holdings |

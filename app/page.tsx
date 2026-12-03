@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { AllocationCharts } from "@/src/components/AllocationCharts";
 import { AllocationTable } from "@/src/components/AllocationTable";
 import { GroupAllocation } from "@/src/components/GroupAllocation";
+import { PricePair } from "@/src/components/PricePair";
 import { ValueChart } from "@/src/components/ValueChart";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 import { compareNames } from "@/src/domain/sort";
-import { formatMoney, formatTimestamp } from "@/src/lib/format";
+import { formatTimestamp } from "@/src/lib/format";
 
 export default function DashboardPage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -119,18 +120,35 @@ export default function DashboardPage() {
         <p className="text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
           Total portfolio value
         </p>
-        <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums text-[var(--accent)] sm:text-4xl">
-          {formatMoney(data.totalValueEur, data.settings.baseCurrency)}
-        </p>
+        <div className="mt-1">
+          <PricePair
+            amount={data.totalValueEur}
+            currency={data.settings.baseCurrency}
+            baseCurrency={data.settings.baseCurrency}
+            fxRates={data.fxRates}
+            layout="inline"
+            primaryClassName="block text-3xl font-semibold tracking-tight text-[var(--accent)] sm:text-4xl"
+            secondaryClassName="mt-1 text-sm text-[var(--muted)]"
+          />
+        </div>
       </section>
 
-      <GroupAllocation groups={data.groups ?? []} />
+      <GroupAllocation
+        groups={data.groups ?? []}
+        baseCurrency={data.settings.baseCurrency}
+        fxRates={data.fxRates}
+      />
       <AllocationCharts rows={data.allocation} />
-      <ValueChart data={data.valueHistory} />
+      <ValueChart
+        data={data.valueHistory}
+        baseCurrency={data.settings.baseCurrency}
+        fxRates={data.fxRates}
+      />
       <AllocationTable
         rows={data.allocation}
         prices={data.prices}
         baseCurrency={data.settings.baseCurrency}
+        fxRates={data.fxRates}
       />
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
 import type { Settings } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
+import { formatAllCurrencies } from "@/src/lib/format";
 import type { StorageStatus } from "@/src/server/storage-status";
 
 export default function SettingsPage() {
@@ -102,6 +103,16 @@ export default function SettingsPage() {
               setSettings({ ...settings, defaultDeposit: Number(e.target.value) })
             }
           />
+          {data?.fxRates && settings.baseCurrency === data.settings.baseCurrency && Number.isFinite(settings.defaultDeposit) ? (
+            <span className="mt-1 block text-xs tabular-nums text-[var(--muted)]">
+              {formatAllCurrencies({
+                amount: settings.defaultDeposit,
+                currency: settings.baseCurrency,
+                baseCurrency: settings.baseCurrency,
+                fxRates: data.fxRates,
+              })}
+            </span>
+          ) : null}
         </label>
         <label className="text-sm">
           Schedule day of month
@@ -137,6 +148,16 @@ export default function SettingsPage() {
               setSettings({ ...settings, minOrderEur: Number(e.target.value) })
             }
           />
+          {data?.fxRates && settings.baseCurrency === data.settings.baseCurrency && Number.isFinite(settings.minOrderEur) ? (
+            <span className="mt-1 block text-xs tabular-nums text-[var(--muted)]">
+              {formatAllCurrencies({
+                amount: settings.minOrderEur,
+                currency: settings.baseCurrency,
+                baseCurrency: settings.baseCurrency,
+                fxRates: data.fxRates,
+              })}
+            </span>
+          ) : null}
         </label>
         <label className="text-sm">
           Notification channel

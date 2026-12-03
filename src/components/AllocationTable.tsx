@@ -2,17 +2,19 @@
 
 import type { ReactNode } from "react";
 import type { AllocationRow, HoldingLot, PriceQuote } from "@/src/domain/types";
-import { formatMoney, formatPct, formatUnits } from "@/src/lib/format";
+import { formatPct, formatUnits, type CurrencyRateMap } from "@/src/lib/format";
 import { PricePair } from "@/src/components/PricePair";
 
 export function AllocationTable({
   rows,
   prices,
   baseCurrency = "EUR",
+  fxRates,
 }: {
   rows: AllocationRow[];
   prices: PriceQuote[];
   baseCurrency?: string;
+  fxRates?: CurrencyRateMap;
 }) {
   const quoteByName = new Map(prices.map((p) => [p.component, p]));
 
@@ -63,6 +65,7 @@ export function AllocationTable({
                       nativeAmount={quote?.lastPrice ?? row.priceEur}
                       baseAmount={quote?.priceEur ?? row.priceEur}
                       baseCurrency={baseCurrency}
+                      fxRates={fxRates}
                     />
                   }
                 />
@@ -74,14 +77,22 @@ export function AllocationTable({
                       nativeAmount={row.units * (quote?.lastPrice ?? row.priceEur)}
                       baseAmount={row.valueEur}
                       baseCurrency={baseCurrency}
+                      fxRates={fxRates}
                     />
                   }
                 />
                 <Stat label="Current" value={formatPct(row.currentPercent)} />
                 <Stat label="Target" value={formatPct(row.targetPercent)} />
                 <Stat
-                  label={`${baseCurrency} to target`}
-                  value={formatMoney(row.eurToTarget, baseCurrency)}
+                  label="To target"
+                  value={
+                    <PricePair
+                      amount={row.eurToTarget}
+                      currency={baseCurrency}
+                      baseCurrency={baseCurrency}
+                      fxRates={fxRates}
+                    />
+                  }
                 />
               </dl>
             </li>
@@ -100,7 +111,7 @@ export function AllocationTable({
             <th className="px-3 py-3 font-medium">Current</th>
             <th className="px-3 py-3 font-medium">Target</th>
             <th className="px-3 py-3 font-medium">Diff</th>
-            <th className="px-3 py-3 font-medium">{baseCurrency} to target</th>
+            <th className="px-3 py-3 font-medium">To target</th>
           </tr>
         </thead>
         <tbody>
@@ -135,6 +146,7 @@ export function AllocationTable({
                     nativeAmount={quote?.lastPrice ?? row.priceEur}
                     baseAmount={quote?.priceEur ?? row.priceEur}
                     baseCurrency={baseCurrency}
+                    fxRates={fxRates}
                   />
                 </td>
                 <td className="px-3 py-2.5">
@@ -143,6 +155,7 @@ export function AllocationTable({
                     nativeAmount={row.units * (quote?.lastPrice ?? row.priceEur)}
                     baseAmount={row.valueEur}
                     baseCurrency={baseCurrency}
+                    fxRates={fxRates}
                   />
                 </td>
                 <td className="px-3 py-2.5 tabular-nums">
@@ -166,7 +179,12 @@ export function AllocationTable({
                   </span>
                 </td>
                 <td className="px-3 py-2.5 tabular-nums">
-                  {formatMoney(row.eurToTarget, baseCurrency)}
+                  <PricePair
+                    amount={row.eurToTarget}
+                    currency={baseCurrency}
+                    baseCurrency={baseCurrency}
+                    fxRates={fxRates}
+                  />
                 </td>
               </tr>
             );
@@ -183,14 +201,23 @@ function QuoteMoney({
   nativeAmount,
   baseAmount,
   baseCurrency,
+  fxRates,
 }: {
   quote: PriceQuote | undefined;
   nativeAmount: number;
   baseAmount: number;
   baseCurrency: string;
+  fxRates?: CurrencyRateMap;
 }) {
   if (!quote?.currency) {
-    return <PricePair amount={baseAmount} currency={baseCurrency} baseCurrency={baseCurrency} />;
+    return (
+      <PricePair
+        amount={baseAmount}
+        currency={baseCurrency}
+        baseCurrency={baseCurrency}
+        fxRates={fxRates}
+      />
+    );
   }
   return (
     <PricePair
@@ -198,6 +225,7 @@ function QuoteMoney({
       currency={quote.currency}
       baseAmount={baseAmount}
       baseCurrency={baseCurrency}
+      fxRates={fxRates}
     />
   );
 }

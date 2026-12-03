@@ -1,10 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { PricePair } from "@/src/components/PricePair";
 import type { GroupAllocation as GroupRow } from "@/src/domain/groups";
-import { formatEur, formatPct } from "@/src/lib/format";
+import { formatPct, type CurrencyRateMap } from "@/src/lib/format";
 
-export function GroupAllocation({ groups }: { groups: GroupRow[] }) {
+export function GroupAllocation({
+  groups,
+  baseCurrency = "EUR",
+  fxRates,
+}: {
+  groups: GroupRow[];
+  baseCurrency?: string;
+  fxRates?: CurrencyRateMap;
+}) {
   if (groups.length === 0) return null;
 
   return (
@@ -31,7 +40,17 @@ export function GroupAllocation({ groups }: { groups: GroupRow[] }) {
               <Diff value={group.diffPp} under={group.underTarget} over={group.overTarget} />
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-              <Stat label="Value" value={formatEur(group.valueEur)} />
+              <Stat
+                label="Value"
+                value={
+                  <PricePair
+                    amount={group.valueEur}
+                    currency={baseCurrency}
+                    baseCurrency={baseCurrency}
+                    fxRates={fxRates}
+                  />
+                }
+              />
               <Stat label="Current" value={formatPct(group.currentPercent)} />
               <Stat label="Target" value={formatPct(group.targetPercent)} />
             </dl>
@@ -56,7 +75,14 @@ export function GroupAllocation({ groups }: { groups: GroupRow[] }) {
               <tr key={group.group} className="border-b border-[var(--border)]/70">
                 <td className="px-3 py-2.5 font-medium">{group.group}</td>
                 <td className="px-3 py-2.5 tabular-nums">{group.componentCount}</td>
-                <td className="px-3 py-2.5 tabular-nums">{formatEur(group.valueEur)}</td>
+                <td className="px-3 py-2.5 tabular-nums">
+                  <PricePair
+                    amount={group.valueEur}
+                    currency={baseCurrency}
+                    baseCurrency={baseCurrency}
+                    fxRates={fxRates}
+                  />
+                </td>
                 <td className="px-3 py-2.5 tabular-nums">
                   {formatPct(group.currentPercent)}
                 </td>

@@ -9,7 +9,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatEur } from "@/src/lib/format";
+import {
+  formatAllCurrencies,
+  formatMoney,
+  type CurrencyRateMap,
+} from "@/src/lib/format";
 
 const tick = { fontSize: 11, fill: "#848e9c" };
 const tooltipStyle = {
@@ -21,8 +25,12 @@ const tooltipStyle = {
 
 export function ValueChart({
   data,
+  baseCurrency = "EUR",
+  fxRates,
 }: {
   data: Array<{ date: string; totalEur: number }>;
+  baseCurrency?: string;
+  fxRates?: CurrencyRateMap;
 }) {
   return (
     <div className="surface p-4">
@@ -43,13 +51,20 @@ export function ValueChart({
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
               <XAxis dataKey="date" tick={tick} minTickGap={28} />
               <YAxis
-                width={52}
+                width={64}
                 tick={tick}
-                tickFormatter={(v) => `€${Number(v).toFixed(0)}`}
+                tickFormatter={(v) => formatMoney(Number(v), baseCurrency, 0)}
               />
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(v) => formatEur(Number(v))}
+                formatter={(v) =>
+                  formatAllCurrencies({
+                    amount: Number(v),
+                    currency: baseCurrency,
+                    baseCurrency,
+                    fxRates,
+                  })
+                }
               />
               <Line
                 type="monotone"

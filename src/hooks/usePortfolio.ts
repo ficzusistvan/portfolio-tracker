@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { GroupAllocation } from "@/src/domain/groups";
 import type { AllocationRow, Component, PriceQuote, Settings } from "@/src/domain/types";
+import type { CurrencyRateMap } from "@/src/lib/format";
 
 export interface PortfolioResponse {
   components: Component[];
@@ -10,6 +11,7 @@ export interface PortfolioResponse {
   groups: GroupAllocation[];
   prices: PriceQuote[];
   settings: Settings;
+  fxRates?: CurrencyRateMap;
   totalValueEur: number;
   targetsValid: boolean;
   targetError?: string | null;

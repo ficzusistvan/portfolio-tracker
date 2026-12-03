@@ -7,7 +7,7 @@ import { isCurrency } from "@/src/domain/currencies";
 import { compareNameThenDate } from "@/src/domain/sort";
 import type { Transaction } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
-import { amountInBase, formatUnits } from "@/src/lib/format";
+import { amountInBase, formatAllCurrencies, formatUnits } from "@/src/lib/format";
 
 export default function TransactionsPage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -103,6 +103,7 @@ export default function TransactionsPage() {
         currency={tx.currency}
         baseAmount={amountInBase(tx.price, tx.currency, baseCurrency, quoteByName.get(tx.component))}
         baseCurrency={baseCurrency}
+        fxRates={data?.fxRates}
       />
     ) : (
       <span className="text-[var(--muted)]">—</span>
@@ -177,6 +178,22 @@ export default function TransactionsPage() {
             value={form.price}
             onChange={(e) => setForm({ ...form, price: e.target.value })}
           />
+          {form.price !== "" && Number(form.price) > 0 && Number.isFinite(Number(form.price)) ? (
+            <span className="mt-1 block text-xs tabular-nums text-[var(--muted)]">
+              {formatAllCurrencies({
+                amount: Number(form.price),
+                currency: form.currency,
+                baseCurrency,
+                baseAmount: amountInBase(
+                  Number(form.price),
+                  form.currency,
+                  baseCurrency,
+                  quoteByName.get(form.component),
+                ),
+                fxRates: data?.fxRates,
+              })}
+            </span>
+          ) : null}
         </label>
         <label className="text-sm">
           Currency

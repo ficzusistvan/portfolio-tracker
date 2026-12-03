@@ -303,7 +303,7 @@ export default function GuidePage() {
               <tbody>
                 <SettingRow
                   name="Base currency"
-                  meaning="RON, EUR, or USD. Changing it clears cached prices — refresh prices on the Dashboard before rebalancing."
+                  meaning="RON, EUR, or USD. Prices and values across the app are shown in all 3 currencies (with your base or native currency first). Changing it clears cached prices — refresh prices on the Dashboard before rebalancing."
                 />
                 <SettingRow
                   name="Default monthly deposit"

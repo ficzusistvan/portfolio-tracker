@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { PricePair } from "@/src/components/PricePair";
 import type { RebalancePlan } from "@/src/domain/types";
 import { formatPlanAsCsv, formatPlanAsText } from "@/src/domain/rebalance";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
-import { formatMoney, formatPct, formatUnits } from "@/src/lib/format";
+import { formatAllCurrencies, formatPct, formatUnits } from "@/src/lib/format";
 
 export default function RebalancePage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -24,10 +25,8 @@ export default function RebalancePage() {
       : "");
 
   const baseCurrency = data?.settings.baseCurrency || "EUR";
-  const money = useCallback(
-    (value: number) => formatMoney(value, plan?.baseCurrency || baseCurrency),
-    [plan?.baseCurrency, baseCurrency],
-  );
+  const planCurrency = plan?.baseCurrency || baseCurrency;
+  const fxRates = data?.fxRates;
 
   // Use the aggregated position's group so split-group tickers match the dashboard.
   const groupByName = useMemo(() => {
@@ -50,6 +49,11 @@ export default function RebalancePage() {
     }
     return byTicker;
   }, [data?.allocation]);
+
+  const quoteByName = useMemo(
+    () => new Map((data?.prices ?? []).map((quote) => [quote.component, quote])),
+    [data?.prices],
+  );
 
   const calculate = useCallback(
     async (venueOverrides?: Record<string, string>) => {
@@ -144,6 +148,9 @@ export default function RebalancePage() {
     })
     .map((c) => c.name);
 
+  const parsedDeposit = deposit === "" ? null : Number(deposit);
+  const parsedBtcAvg = btcAvg === "" ? null : Number(btcAvg);
+
   return (
     <div className="space-y-6">
       <section>
@@ -179,6 +186,16 @@ export default function RebalancePage() {
             onChange={(e) => setDepositInput(e.target.value)}
             className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
           />
+          {parsedDeposit != null && Number.isFinite(parsedDeposit) && parsedDeposit >= 0 ? (
+            <span className="mt-1 block text-xs tabular-nums text-[var(--muted)]">
+              {formatAllCurrencies({
+                amount: parsedDeposit,
+                currency: baseCurrency,
+                baseCurrency,
+                fxRates,
+              })}
+            </span>
+          ) : null}
         </label>
 
         {data.settings.bitcoinRule.enabled && (
@@ -193,6 +210,16 @@ export default function RebalancePage() {
               className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--input-bg)] px-3 py-2"
               placeholder="Auto-filled on price refresh, or enter manually"
             />
+            {parsedBtcAvg != null && Number.isFinite(parsedBtcAvg) && parsedBtcAvg > 0 ? (
+              <span className="mt-1 block text-xs tabular-nums text-[var(--muted)]">
+                {formatAllCurrencies({
+                  amount: parsedBtcAvg,
+                  currency: baseCurrency,
+                  baseCurrency,
+                  fxRates,
+                })}
+              </span>
+            ) : null}
           </label>
         )}
 
@@ -223,15 +250,36 @@ export default function RebalancePage() {
           <div className="surface grid gap-3 rounded p-4 sm:grid-cols-3">
             <div>
               <p className="text-xs text-[var(--muted)]">Deposit</p>
-              <p className="font-display text-xl">{money(plan.depositEur)}</p>
+              <PricePair
+                amount={plan.depositEur}
+                currency={planCurrency}
+                baseCurrency={planCurrency}
+                fxRates={fxRates}
+                layout="inline"
+                primaryClassName="block font-display text-xl"
+              />
             </div>
             <div>
               <p className="text-xs text-[var(--muted)]">New invested total</p>
-              <p className="font-display text-xl">{money(plan.newTotalEur)}</p>
+              <PricePair
+                amount={plan.newTotalEur}
+                currency={planCurrency}
+                baseCurrency={planCurrency}
+                fxRates={fxRates}
+                layout="inline"
+                primaryClassName="block font-display text-xl"
+              />
             </div>
             <div>
               <p className="text-xs text-[var(--muted)]">Leftover cash</p>
-              <p className="font-display text-xl">{money(plan.leftoverEur)}</p>
+              <PricePair
+                amount={plan.leftoverEur}
+                currency={planCurrency}
+                baseCurrency={planCurrency}
+                fxRates={fxRates}
+                layout="inline"
+                primaryClassName="block font-display text-xl"
+              />
             </div>
           </div>
 
@@ -244,14 +292,42 @@ export default function RebalancePage() {
                   : "Boost not applied (price at/above average or no BTC share)."}
               </p>
               <ul className="mt-2 space-y-1 tabular-nums">
-                <li>Price: {money(plan.bitcoinBoost.price)}</li>
-                <li>200-day average: {money(plan.bitcoinBoost.average200d)}</li>
+                <li>
+                  Price:{" "}
+                  {formatAllCurrencies({
+                    amount: plan.bitcoinBoost.price,
+                    currency: planCurrency,
+                    baseCurrency: planCurrency,
+                    fxRates,
+                  })}
+                </li>
+                <li>
+                  200-day average:{" "}
+                  {formatAllCurrencies({
+                    amount: plan.bitcoinBoost.average200d,
+                    currency: planCurrency,
+                    baseCurrency: planCurrency,
+                    fxRates,
+                  })}
+                </li>
                 <li>
                   Discount: {(plan.bitcoinBoost.discountFraction * 100).toFixed(1)}%
                 </li>
                 <li>
-                  BTC amount: {money(plan.bitcoinBoost.bitcoinAmountBefore)} →{" "}
-                  {money(plan.bitcoinBoost.bitcoinAmountAfter)}
+                  BTC amount:{" "}
+                  {formatAllCurrencies({
+                    amount: plan.bitcoinBoost.bitcoinAmountBefore,
+                    currency: planCurrency,
+                    baseCurrency: planCurrency,
+                    fxRates,
+                  })}{" "}
+                  →{" "}
+                  {formatAllCurrencies({
+                    amount: plan.bitcoinBoost.bitcoinAmountAfter,
+                    currency: planCurrency,
+                    baseCurrency: planCurrency,
+                    fxRates,
+                  })}
                 </li>
               </ul>
             </div>
@@ -262,6 +338,7 @@ export default function RebalancePage() {
               const tickerOptions = line.ticker
                 ? sharedTickerOptions.get(line.ticker.toLocaleLowerCase())
                 : undefined;
+              const quote = quoteByName.get(line.component);
               return (
                 <li key={line.component} className="surface rounded p-3">
                   <div className="flex items-start justify-between gap-3">
@@ -299,14 +376,27 @@ export default function RebalancePage() {
                         </span>
                       )}
                     </p>
-                    <p className="shrink-0 font-medium tabular-nums">
-                      {money(line.amountEur)}
-                    </p>
+                    <div className="shrink-0 text-right font-medium">
+                      <PricePair
+                        amount={line.amountEur}
+                        currency={planCurrency}
+                        baseCurrency={planCurrency}
+                        fxRates={fxRates}
+                      />
+                    </div>
                   </div>
-                  <dl className="mt-3 grid grid-cols-4 gap-2 text-sm">
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                     <div>
                       <dt className="text-xs text-[var(--muted)]">Price</dt>
-                      <dd className="tabular-nums">{money(line.priceEur)}</dd>
+                      <dd>
+                        <PricePair
+                          amount={quote?.lastPrice && quote.lastPrice > 0 ? quote.lastPrice : line.priceEur}
+                          currency={quote?.currency || planCurrency}
+                          baseAmount={line.priceEur}
+                          baseCurrency={planCurrency}
+                          fxRates={fxRates}
+                        />
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-xs text-[var(--muted)]">Units</dt>
@@ -331,8 +421,8 @@ export default function RebalancePage() {
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
                   <th className="px-3 py-3 font-medium">Component</th>
-                  <th className="px-3 py-3 font-medium">Price ({plan.baseCurrency || baseCurrency})</th>
-                  <th className="px-3 py-3 font-medium">Buy ({plan.baseCurrency || baseCurrency})</th>
+                  <th className="px-3 py-3 font-medium">Price</th>
+                  <th className="px-3 py-3 font-medium">Buy</th>
                   <th className="px-3 py-3 font-medium">Units</th>
                   <th className="px-3 py-3 font-medium">Result %</th>
                   <th className="px-3 py-3 font-medium">Target %</th>
@@ -343,6 +433,7 @@ export default function RebalancePage() {
                   const tickerOptions = line.ticker
                     ? sharedTickerOptions.get(line.ticker.toLocaleLowerCase())
                     : undefined;
+                  const quote = quoteByName.get(line.component);
                   return (
                     <tr
                       key={line.component}
@@ -382,11 +473,22 @@ export default function RebalancePage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums">
-                        {money(line.priceEur)}
+                      <td className="px-3 py-2.5">
+                        <PricePair
+                          amount={quote?.lastPrice && quote.lastPrice > 0 ? quote.lastPrice : line.priceEur}
+                          currency={quote?.currency || planCurrency}
+                          baseAmount={line.priceEur}
+                          baseCurrency={planCurrency}
+                          fxRates={fxRates}
+                        />
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums">
-                        {money(line.amountEur)}
+                      <td className="px-3 py-2.5">
+                        <PricePair
+                          amount={line.amountEur}
+                          currency={planCurrency}
+                          baseCurrency={planCurrency}
+                          fxRates={fxRates}
+                        />
                       </td>
                       <td className="px-3 py-2.5 tabular-nums">
                         {formatUnits(line.units)}

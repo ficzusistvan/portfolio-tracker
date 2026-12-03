@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { amountInBase, formatEur, formatMoney } from "./format";
+import {
+  amountInBase,
+  buildDisplayFxRates,
+  convertToAllCurrencies,
+  formatAllCurrencies,
+  formatEur,
+  formatMoney,
+} from "./format";
 
 describe("formatMoney", () => {
   it("uses the euro sign for EUR amounts", () => {
@@ -33,5 +40,69 @@ describe("amountInBase", () => {
   it("returns null when the quote cannot convert that currency", () => {
     expect(amountInBase(10, "USD", "EUR", ronQuote)).toBeNull();
     expect(amountInBase(10, "RON", "EUR", null)).toBeNull();
+  });
+});
+
+describe("multi-currency display helpers", () => {
+  it("builds units-per-base rates from live FX and falls back to quote-implied rates", () => {
+    const rates = buildDisplayFxRates(
+      "EUR",
+      {
+        base: "EUR",
+        rates: { EUR: 1, USD: 1 / 1.1 },
+        fetchedAt: "2024-01-01T00:00:00Z",
+      },
+      [{ currency: "RON", lastPrice: 50, priceEur: 10 }],
+    );
+    expect(rates.EUR).toBe(1);
+    expect(rates.USD).toBeCloseTo(1.1);
+    expect(rates.RON).toBeCloseTo(5);
+  });
+
+  it("converts any amount into all 3 supported currencies with primary first", () => {
+    const fxRates = { EUR: 1, USD: 1.1, RON: 5 };
+
+    const fromEur = convertToAllCurrencies({
+      amount: 100,
+      currency: "EUR",
+      baseCurrency: "EUR",
+      fxRates,
+    });
+    expect(fromEur.map((e) => e.currency)).toEqual(["EUR", "RON", "USD"]);
+    expect(fromEur[0].amount).toBeCloseTo(100);
+    expect(fromEur[1].amount).toBeCloseTo(500);
+    expect(fromEur[2].amount).toBeCloseTo(110);
+
+    const fromUsd = convertToAllCurrencies({
+      amount: 110,
+      currency: "USD",
+      baseAmount: 100,
+      baseCurrency: "EUR",
+      fxRates,
+    });
+    expect(fromUsd.map((e) => e.currency)).toEqual(["USD", "EUR", "RON"]);
+    expect(fromUsd[0].amount).toBeCloseTo(110);
+    expect(fromUsd[1].amount).toBeCloseTo(100);
+    expect(fromUsd[2].amount).toBeCloseTo(500);
+
+    const fromRonNoBase = convertToAllCurrencies({
+      amount: 500,
+      currency: "RON",
+      baseCurrency: "EUR",
+      fxRates,
+    });
+    expect(fromRonNoBase.map((e) => e.currency)).toEqual(["RON", "EUR", "USD"]);
+    expect(fromRonNoBase[1].amount).toBeCloseTo(100);
+    expect(fromRonNoBase[2].amount).toBeCloseTo(110);
+  });
+
+  it("formats all 3 currencies into a compact summary string", () => {
+    const text = formatAllCurrencies({
+      amount: 100,
+      currency: "EUR",
+      baseCurrency: "EUR",
+      fxRates: { EUR: 1, RON: 5, USD: 1.1 },
+    });
+    expect(text).toBe("€100.00 · RON\u00a0500.00 · US$110.00");
   });
 });

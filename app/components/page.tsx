@@ -19,6 +19,7 @@ import {
 } from "@/src/domain/targets";
 import { dedupeByTicker, rowIdentity, tickersInSeveralGroups } from "@/src/domain/ticker";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
+import type { CurrencyRateMap } from "@/src/lib/format";
 
 const TYPES: ComponentType[] = ["etf", "stock", "index_fund", "crypto"];
 
@@ -298,6 +299,7 @@ export default function ComponentsPage() {
                         <CurrentPrice
                           quote={quoteByName.get(row.name)}
                           baseCurrency={baseCurrency}
+                          fxRates={data?.fxRates}
                         />
                       </div>
                     </div>
@@ -389,6 +391,7 @@ export default function ComponentsPage() {
                 }
                 quoteFor={(name) => quoteByName.get(name)}
                 baseCurrency={baseCurrency}
+                fxRates={data?.fxRates}
               />
             ))}
           </tbody>
@@ -444,6 +447,7 @@ function SectionRows({
   onRemove,
   quoteFor,
   baseCurrency,
+  fxRates,
 }: {
   section: Section;
   update: (index: number, patch: Partial<Component>) => void;
@@ -452,6 +456,7 @@ function SectionRows({
   onRemove: (index: number) => void;
   quoteFor: (name: string) => PriceQuote | undefined;
   baseCurrency: string;
+  fxRates?: CurrencyRateMap;
 }) {
   return (
     <>
@@ -504,7 +509,11 @@ function SectionRows({
             />
           </td>
           <td className="px-2 py-2">
-            <CurrentPrice quote={quoteFor(row.name)} baseCurrency={baseCurrency} />
+            <CurrentPrice
+              quote={quoteFor(row.name)}
+              baseCurrency={baseCurrency}
+              fxRates={fxRates}
+            />
           </td>
           <td className="px-2 py-2">
             <CurrencySelect
@@ -555,9 +564,11 @@ function SectionRows({
 function CurrentPrice({
   quote,
   baseCurrency,
+  fxRates,
 }: {
   quote: PriceQuote | undefined;
   baseCurrency: string;
+  fxRates?: CurrencyRateMap;
 }) {
   if (!quote || !(quote.lastPrice > 0)) {
     return (
@@ -577,6 +588,7 @@ function CurrentPrice({
         currency={quote.currency || baseCurrency}
         baseAmount={quote.priceEur}
         baseCurrency={baseCurrency}
+        fxRates={fxRates}
       />
       {quote.status !== "ok" ? (
         <span

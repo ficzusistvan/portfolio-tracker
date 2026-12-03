@@ -8,7 +8,7 @@ import {
   PriceRefreshService,
 } from "./refresh";
 import type { FxProvider, PriceProvider, RawPrice } from "./types";
-import { YahooFinanceProvider } from "./yahoo";
+import { toYahooSymbol, YahooFinanceProvider } from "./yahoo";
 
 const sampleComponents: Component[] = [
   {
@@ -73,6 +73,24 @@ describe("FX", () => {
   });
 });
 
+describe("toYahooSymbol", () => {
+  it("maps broker suffixes Yahoo does not list", () => {
+    expect(toYahooSymbol("RBOT.UK")).toBe("RBOT.L");
+    expect(toYahooSymbol("IUHC.UK")).toBe("IUHC.L");
+    expect(toYahooSymbol("C40.FR")).toBe("C40.PA");
+    expect(toYahooSymbol("LTC.US")).toBe("LTC");
+    expect(toYahooSymbol("rbot.uk")).toBe("RBOT.L");
+  });
+
+  it("leaves Yahoo symbols and class shares unchanged", () => {
+    expect(toYahooSymbol("IWDA.AS")).toBe("IWDA.AS");
+    expect(toYahooSymbol("CSPX.L")).toBe("CSPX.L");
+    expect(toYahooSymbol("TVBETETF.RO")).toBe("TVBETETF.RO");
+    expect(toYahooSymbol("BRK.B")).toBe("BRK.B");
+    expect(toYahooSymbol("bitcoin")).toBe("bitcoin");
+  });
+});
+
 describe("YahooFinanceProvider", () => {
   it("parses chart meta price", async () => {
     const fetchFn = mockFetch(() => ({
@@ -90,6 +108,34 @@ describe("YahooFinanceProvider", () => {
     expect(raw.price).toBe(90.5);
     expect(raw.currency).toBe("EUR");
     expect(raw.source).toBe("yahoo");
+    expect(fetchFn).toHaveBeenCalledWith(
+      expect.stringContaining("/IWDA.AS?"),
+      expect.anything(),
+    );
+  });
+
+  it("requests the Yahoo symbol for a broker ticker", async () => {
+    const fetchFn = mockFetch(() => ({
+      chart: {
+        result: [
+          {
+            meta: { regularMarketPrice: 19.08, currency: "USD", symbol: "RBOT.L" },
+          },
+        ],
+      },
+    }));
+    const provider = new YahooFinanceProvider(fetchFn);
+    const raw = await provider.fetchPrice({
+      ...sampleComponents[0],
+      ticker: "RBOT.UK",
+      currency: "USD",
+    });
+    expect(raw.ticker).toBe("RBOT.UK");
+    expect(raw.price).toBe(19.08);
+    expect(fetchFn).toHaveBeenCalledWith(
+      expect.stringContaining("/RBOT.L?"),
+      expect.anything(),
+    );
   });
 
   it("throws clearly when price is missing", async () => {

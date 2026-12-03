@@ -95,7 +95,6 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
       units: 0.1,
       price: 40000,
       currency: "USD",
-      fees: 0,
       note: "keep me",
     });
 
@@ -143,6 +142,48 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
     ]);
   });
 
+  it("drops a leftover fees column without losing the other transaction fields", async () => {
+    const backend = new FakeSheetsBackend();
+    const id = await backend.createSpreadsheet(SPREADSHEET_NAME, [
+      "Components",
+      "Transactions",
+      "Prices",
+      "PriceHistory",
+      "Settings",
+      "RebalanceHistory",
+    ]);
+    const legacyHeaders = [...HEADERS.Transactions];
+    legacyHeaders.splice(legacyHeaders.indexOf("note"), 0, "fees");
+    await backend.writeSheet(id, "Transactions", legacyHeaders, [
+      {
+        date: "2024-01-01",
+        component: "Bitcoin",
+        units: "0.1",
+        price: "40000",
+        currency: "USD",
+        fees: "2.5",
+        note: "keep me",
+      },
+    ]);
+
+    const store = new GoogleSheetsStorage({ backend, spreadsheetId: id });
+    await store.ensureReady();
+
+    const headers = await backend.getHeaders(id, ["Transactions"]);
+    expect(headers.Transactions).toEqual([...HEADERS.Transactions]);
+    const txs = await store.listTransactions();
+    expect(txs).toEqual([
+      {
+        date: "2024-01-01",
+        component: "Bitcoin",
+        units: 0.1,
+        price: 40000,
+        currency: "USD",
+        note: "keep me",
+      },
+    ]);
+  });
+
   it("rejects renamed headers instead of guessing", async () => {
     const backend = new FakeSheetsBackend();
     const id = await backend.createSpreadsheet(SPREADSHEET_NAME, [
@@ -176,7 +217,6 @@ describe("GoogleSheetsStorage with FakeSheetsBackend", () => {
         units: 0.01,
         price: 1,
         currency: "USD",
-        fees: 0,
         note: "",
       }),
     ).rejects.toBeInstanceOf(StorageWriteError);

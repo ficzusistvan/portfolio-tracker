@@ -91,7 +91,6 @@ describe("holdings from transactions", () => {
         units: 0.1,
         price: 40000,
         currency: "USD",
-        fees: 0,
         note: "",
       },
       {
@@ -100,7 +99,6 @@ describe("holdings from transactions", () => {
         units: 0.05,
         price: 42000,
         currency: "USD",
-        fees: 1,
         note: "",
       },
       {
@@ -109,7 +107,6 @@ describe("holdings from transactions", () => {
         units: 10,
         price: 80,
         currency: "EUR",
-        fees: 0,
         note: "",
       },
     ];

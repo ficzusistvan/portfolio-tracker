@@ -21,7 +21,6 @@ export async function POST(request: Request) {
       units: Number(body.units),
       price: Number(body.price ?? 0),
       currency: parseCurrency(body.currency ?? "EUR"),
-      fees: Number(body.fees ?? 0),
       note: body.note ?? "",
     };
     const storage = await getStorage();

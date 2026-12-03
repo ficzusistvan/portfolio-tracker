@@ -29,7 +29,6 @@ export const HEADERS = {
     "units",
     "price",
     "currency",
-    "fees",
     "note",
   ],
   Prices: [
@@ -198,6 +197,15 @@ function normalizeHeader(value: string): string {
 }
 
 /**
+ * Columns removed from the schema. A sheet may still contain them when every
+ * expected header is present, in order. Those columns can be dropped.
+ * Any other extra or renamed header is not an upgrade.
+ */
+const OBSOLETE_HEADERS: Partial<Record<SheetName, readonly string[]>> = {
+  Transactions: ["fees"],
+};
+
+/**
  * Sheets created before a column was added have a shorter header row that still
  * matches the start of the expected headers. Those columns can be appended.
  * A renamed column is not an upgrade — the caller must keep rejecting it.
@@ -216,6 +224,39 @@ export function sheetsMissingTrailingColumns(
       .slice(0, actual.length)
       .every((header, index) => normalizeHeader(actual[index] ?? "") === header);
     if (prefixMatches) sheets.push(sheet);
+  }
+  return sheets;
+}
+
+export function sheetsWithObsoleteColumns(
+  found: Partial<Record<SheetName, string[]>>,
+): SheetName[] {
+  const sheets: SheetName[] = [];
+  for (const sheet of SHEET_NAMES) {
+    const expected = HEADERS[sheet];
+    const obsolete = new Set(OBSOLETE_HEADERS[sheet] ?? []);
+    const actual = found[sheet];
+    if (!actual || actual.length === 0 || obsolete.size === 0) continue;
+
+    let expectedIndex = 0;
+    let dropped = false;
+    let foreign = false;
+    for (const header of actual) {
+      const name = normalizeHeader(header);
+      if (name === expected[expectedIndex]) {
+        expectedIndex += 1;
+        continue;
+      }
+      if (obsolete.has(name)) {
+        dropped = true;
+        continue;
+      }
+      foreign = true;
+      break;
+    }
+    if (!foreign && dropped && expectedIndex === expected.length) {
+      sheets.push(sheet);
+    }
   }
   return sheets;
 }

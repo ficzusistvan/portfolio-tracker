@@ -78,7 +78,6 @@ export function rowToTransaction(row: Record<string, string>): Transaction {
     units: parseNumber(row.units),
     price: parseNumber(row.price),
     currency: (row.currency ?? "EUR").trim().toUpperCase(),
-    fees: parseNumber(row.fees),
     note: (row.note ?? "").trim(),
   };
 }
@@ -88,9 +87,8 @@ export function transactionToRow(tx: Transaction): Record<string, string> {
     date: tx.date,
     component: tx.component,
     units: String(tx.units),
-    price: String(tx.price),
+    price: tx.price > 0 ? String(tx.price) : "",
     currency: tx.currency,
-    fees: String(tx.fees),
     note: tx.note,
   };
 }

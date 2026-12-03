@@ -7,7 +7,7 @@ import { isCurrency } from "@/src/domain/currencies";
 import { compareNames } from "@/src/domain/sort";
 import type { Transaction } from "@/src/domain/types";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
-import { amountInBase, formatMoney, formatUnits } from "@/src/lib/format";
+import { amountInBase, formatUnits } from "@/src/lib/format";
 
 export default function TransactionsPage() {
   const { data, loading, error, reload } = usePortfolio();
@@ -18,7 +18,6 @@ export default function TransactionsPage() {
     units: "",
     price: "",
     currency: "EUR",
-    fees: "0",
     note: "",
   });
   const [message, setMessage] = useState<string | null>(null);
@@ -72,8 +71,7 @@ export default function TransactionsPage() {
         body: JSON.stringify({
           ...form,
           units: Number(form.units),
-          price: Number(form.price),
-          fees: Number(form.fees),
+          price: form.price === "" ? 0 : Number(form.price),
         }),
       });
       const json = (await res.json()) as { error?: string };
@@ -95,14 +93,17 @@ export default function TransactionsPage() {
 
   const baseCurrency = data?.settings.baseCurrency ?? "EUR";
   const quoteByName = new Map((data?.prices ?? []).map((quote) => [quote.component, quote]));
-  const pricePair = (tx: Transaction) => (
-    <PricePair
-      amount={tx.price}
-      currency={tx.currency}
-      baseAmount={amountInBase(tx.price, tx.currency, baseCurrency, quoteByName.get(tx.component))}
-      baseCurrency={baseCurrency}
-    />
-  );
+  const pricePair = (tx: Transaction) =>
+    tx.price > 0 ? (
+      <PricePair
+        amount={tx.price}
+        currency={tx.currency}
+        baseAmount={amountInBase(tx.price, tx.currency, baseCurrency, quoteByName.get(tx.component))}
+        baseCurrency={baseCurrency}
+      />
+    ) : (
+      <span className="text-[var(--muted)]">—</span>
+    );
 
   return (
     <div className="space-y-6">
@@ -165,10 +166,10 @@ export default function TransactionsPage() {
         </label>
         <label className="text-sm">
           Price paid
+          <span className="ml-2 text-xs font-normal text-[var(--muted)]">optional</span>
           <input
             type="number"
             step="any"
-            required
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={form.price}
             onChange={(e) => setForm({ ...form, price: e.target.value })}
@@ -180,16 +181,6 @@ export default function TransactionsPage() {
             className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
             value={form.currency}
             onChange={(currency) => setForm({ ...form, currency })}
-          />
-        </label>
-        <label className="text-sm">
-          Fees
-          <input
-            type="number"
-            step="any"
-            className="mt-1 w-full rounded border border-[var(--border)] px-3 py-2"
-            value={form.fees}
-            onChange={(e) => setForm({ ...form, fees: e.target.value })}
           />
         </label>
         <label className="text-sm sm:col-span-2">
@@ -226,7 +217,7 @@ export default function TransactionsPage() {
                 <p className="min-w-0 font-medium">{tx.component}</p>
                 <p className="shrink-0 text-xs text-[var(--muted)]">{tx.date}</p>
               </div>
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div>
                   <dt className="text-xs text-[var(--muted)]">Units</dt>
                   <dd className="tabular-nums">{formatUnits(tx.units)}</dd>
@@ -234,10 +225,6 @@ export default function TransactionsPage() {
                 <div>
                   <dt className="text-xs text-[var(--muted)]">Price</dt>
                   <dd>{pricePair(tx)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-[var(--muted)]">Fees</dt>
-                  <dd className="tabular-nums">{formatMoney(tx.fees, tx.currency)}</dd>
                 </div>
               </dl>
               {tx.note ? (
@@ -256,14 +243,13 @@ export default function TransactionsPage() {
               <th className="px-3 py-3 font-medium">Component</th>
               <th className="px-3 py-3 font-medium">Units</th>
               <th className="px-3 py-3 font-medium">Price</th>
-              <th className="px-3 py-3 font-medium">Fees</th>
               <th className="px-3 py-3 font-medium">Note</th>
             </tr>
           </thead>
           <tbody>
             {sortedTransactions.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-6 text-center text-[var(--muted)]">
+                <td colSpan={5} className="px-3 py-6 text-center text-[var(--muted)]">
                   No transactions yet.
                 </td>
               </tr>
@@ -274,7 +260,6 @@ export default function TransactionsPage() {
                   <td className="px-3 py-2">{tx.component}</td>
                   <td className="px-3 py-2 tabular-nums">{formatUnits(tx.units)}</td>
                   <td className="px-3 py-2">{pricePair(tx)}</td>
-                  <td className="px-3 py-2 tabular-nums">{formatMoney(tx.fees, tx.currency)}</td>
                   <td className="px-3 py-2">{tx.note}</td>
                 </tr>
               ))

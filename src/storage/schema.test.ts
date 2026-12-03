@@ -9,6 +9,7 @@ import {
   SchemaValidationError,
   SHEET_NAMES,
   sheetsMissingTrailingColumns,
+  sheetsWithObsoleteColumns,
   validateHeaders,
 } from "./schema";
 import { rowToComponent, settingsFromKeyValues } from "./mappers";
@@ -48,6 +49,19 @@ describe("schema validation", () => {
     expect(sheetsMissingTrailingColumns(found)).toEqual([]);
   });
 
+  it("drops a leftover fees column when the other transaction headers match", () => {
+    const found = Object.fromEntries(
+      SHEET_NAMES.map((name) => [name, [...HEADERS[name]]]),
+    ) as Record<string, string[]>;
+    const headers = [...HEADERS.Transactions];
+    headers.splice(headers.indexOf("note"), 0, "fees");
+    found.Transactions = headers;
+    expect(sheetsWithObsoleteColumns(found)).toEqual(["Transactions"]);
+
+    found.Transactions = ["date", "asset", "units", "price", "currency", "fees", "note"];
+    expect(sheetsWithObsoleteColumns(found)).toEqual([]);
+  });
+
   it("errors when a sheet is missing", () => {
     const found = Object.fromEntries(
       SHEET_NAMES.filter((n) => n !== "PriceHistory").map((name) => [
@@ -84,7 +98,6 @@ describe("InMemoryStorage", () => {
       units: 0.01,
       price: 40000,
       currency: "USD",
-      fees: 0,
       note: "example",
     });
     await store.upsertPrices([

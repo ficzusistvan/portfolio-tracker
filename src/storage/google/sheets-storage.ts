@@ -14,6 +14,7 @@ import {
   SHEET_NAMES,
   SPREADSHEET_NAME,
   sheetsMissingTrailingColumns,
+  sheetsWithObsoleteColumns,
   type SettingsKey,
   type SheetName,
   validateHeaders,
@@ -215,7 +216,12 @@ export class GoogleSheetsStorage implements Storage {
 
   private async validateSchema(id: string): Promise<void> {
     let headers = await this.backend.getHeaders(id, [...SHEET_NAMES]);
-    const upgrades = sheetsMissingTrailingColumns(headers);
+    const upgrades = [
+      ...new Set([
+        ...sheetsMissingTrailingColumns(headers),
+        ...sheetsWithObsoleteColumns(headers),
+      ]),
+    ];
     for (const sheet of upgrades) {
       const rows = await this.backend.readRows(id, sheet);
       await this.backend.writeSheet(

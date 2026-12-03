@@ -20,9 +20,9 @@ export interface Transaction {
   date: string;
   component: string;
   units: number;
+  /** Price paid per unit. 0 means it was left blank. */
   price: number;
   currency: string;
-  fees: number;
   note: string;
 }
 

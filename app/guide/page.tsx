@@ -194,8 +194,8 @@ export default function GuidePage() {
               <h3 className="font-display text-base">Option A — Full history</h3>
               <p className="mt-2">
                 Best if you have records. Add one row per past purchase: date,
-                component name (must match Components), units, price paid,
-                currency, fees, and a note.
+                component name (must match Components), units, price paid
+                (optional), currency, and a note.
               </p>
               <p className="mt-2">
                 Holdings become the sum of all units. Useful if you want a
@@ -384,7 +384,7 @@ export default function GuidePage() {
             <li>
               Log what you actually bought on{" "}
               <PageLink href="/transactions">Transactions</PageLink>: one row
-              per fill, with units, price, and fees. That keeps holdings
+              per fill, with units and price if you have it. That keeps holdings
               accurate for next time.
             </li>
             <li>

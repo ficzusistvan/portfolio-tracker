@@ -59,7 +59,7 @@ You already bought ETFs, Bitcoin, etc. Get those units into **Transactions**.
 
 #### Option A — Full history (best if you have records)
 
-Add one row per past purchase: date, component name (must match Components), units, price paid, currency, fees, note.
+Add one row per past purchase: date, component name (must match Components), units, price paid (optional), currency, note.
 
 Holdings become the sum of all units. Useful if you want a complete ledger in the sheet.
 
@@ -140,7 +140,7 @@ If totals look wrong, recheck **units** on Transactions and **prices** after ref
    This does **not** record purchases as transactions.
 
 6. **Log what you actually bought**  
-   On **Transactions**, add a row for each fill (units, price, fees).  
+   On **Transactions**, add a row for each fill (units, and price if you have it).  
    That keeps holdings accurate for next time.
 
 7. **Optional exports**  

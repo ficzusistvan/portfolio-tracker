@@ -14,7 +14,6 @@ const LINKS = [
 
 export function AppNav() {
   const pathname = usePathname();
-  if (pathname === "/login") return null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)]/95 backdrop-blur-md">

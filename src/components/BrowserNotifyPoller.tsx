@@ -1,17 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 
 /**
  * Polls the server while this tab is open. That check runs the monthly plan
  * once it is due, then shows a browser notification when one is queued.
  */
 export function BrowserNotifyPoller() {
-  const pathname = usePathname();
-
   useEffect(() => {
-    if (pathname === "/login") return;
     let cancelled = false;
 
     const tick = async () => {
@@ -45,7 +41,7 @@ export function BrowserNotifyPoller() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [pathname]);
+  }, []);
 
   return null;
 }

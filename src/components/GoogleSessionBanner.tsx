@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { readGoogleSession } from "@/src/server/google-session";
 import {
   getGoogleAuthConfigFromEnv,
@@ -6,9 +5,6 @@ import {
 } from "@/src/storage/google/auth";
 
 export async function GoogleSessionBanner() {
-  const pathname = (await headers()).get("x-pathname") ?? "";
-  if (pathname === "/login") return null;
-
   const token = await readGoogleSession();
   if (tokenIsPresent(token)) return null;
 

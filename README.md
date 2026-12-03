@@ -27,7 +27,6 @@ Your data lives in a Google Sheet named [`portfolio-tracker`](./USER_GUIDE.md) i
 - Rebalance calculator (water-filling allocation, min order enforcement, whole/fractional units with leftover redistribution, shared-ticker venue selection, optional Bitcoin boost)
 - Save plan to history / copy text / export CSV (does **not** auto-write purchases)
 - Monthly schedule checked while the site is open, plus browser notifications
-- Optional `APP_PASSWORD` gate
 
 ## Quick start
 
@@ -75,9 +74,7 @@ The cookie lasts 180 days. Reconnect from Settings if Google revokes access. **D
 
 ### Deploying on Vercel
 
-Set the environment variables from the snippet above (`GOOGLE_REDIRECT_URI` must be the production callback). Deploy, open the site, and connect Google in the browser you want to use. Each browser signs in on its own; the server does not store a shared refresh token.
-
-`APP_PASSWORD` is an optional extra gate in front of the app. Google sign-in is what grants access to the sheet.
+Set the environment variables from the snippet above (`GOOGLE_REDIRECT_URI` must be the production callback). Deploy, open the site, and connect Google in the browser you want to use. Each browser signs in on its own; the server does not store a shared refresh token. Google sign-in is what grants access to the sheet.
 
 ### Sheet tabs
 

@@ -13,6 +13,9 @@ export function buildAllocation(holdings: Holding[]): AllocationRow[] {
     return {
       component: h.component,
       group: h.group,
+      ticker: h.ticker,
+      alsoHeldAt: h.alsoHeldAt,
+      lots: h.lots,
       units: h.units,
       priceEur: h.priceEur,
       valueEur: h.valueEur,

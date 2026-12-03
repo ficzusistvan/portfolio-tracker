@@ -31,6 +31,17 @@ export function buildHoldings(
       fractional: c.fractional,
       type: c.type,
       group: normalizeGroupName(c.group),
+      ticker: c.ticker.trim(),
+      broker: c.broker,
+      alsoHeldAt: [],
+      lots: [
+        {
+          component: c.name,
+          broker: c.broker,
+          units: u,
+          valueEur: u * priceEur,
+        },
+      ],
     };
   });
 }

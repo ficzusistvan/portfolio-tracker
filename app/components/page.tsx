@@ -11,7 +11,8 @@ import {
 } from "@/src/domain/groups";
 import { compareNames } from "@/src/domain/sort";
 import type { Component, ComponentType, PriceQuote } from "@/src/domain/types";
-import { sumTargetPercents, targetsSumTo100 } from "@/src/domain/targets";
+import { sumTargetPercents, targetConflict, targetsSumTo100 } from "@/src/domain/targets";
+import { dedupeByTicker, rowIdentity, tickersInSeveralGroups } from "@/src/domain/ticker";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 
 const TYPES: ComponentType[] = ["etf", "stock", "index_fund", "crypto"];
@@ -95,6 +96,8 @@ export default function ComponentsPage() {
   }, [data]);
 
   const sum = useMemo(() => sumTargetPercents(rows), [rows]);
+  const conflict = useMemo(() => targetConflict(rows), [rows]);
+  const splitGroups = useMemo(() => tickersInSeveralGroups(rows), [rows]);
   const valid = targetsSumTo100(rows);
   const sections = useMemo(
     () => sectionsFor(rows, groupAnchor),
@@ -103,7 +106,7 @@ export default function ComponentsPage() {
   const groupTotals = useMemo(
     () =>
       buildGroupAllocation(
-        rows.map((row) => ({
+        dedupeByTicker(rows).map((row) => ({
           group: row.group,
           valueEur: 0,
           currentPercent: 0,
@@ -127,16 +130,35 @@ export default function ComponentsPage() {
   const baseCurrency = data?.settings.baseCurrency ?? "EUR";
 
   const update = (index: number, patch: Partial<Component>) => {
-    setRows((prev) =>
-      prev.map((row, i) => (i === index ? { ...row, ...patch } : row)),
-    );
+    setRows((prev) => {
+      const current = { ...prev[index], ...patch };
+      if (patch.ticker !== undefined && patch.ticker.trim()) {
+        const key = rowIdentity(current).key;
+        const sibling = prev.find(
+          (row, rowIndex) => rowIndex !== index && rowIdentity(row).key === key,
+        );
+        if (sibling) current.targetPercent = sibling.targetPercent;
+      }
+      const next = prev.map((row, rowIndex) => (rowIndex === index ? current : row));
+      if (patch.targetPercent !== undefined && current.ticker.trim()) {
+        const key = rowIdentity(current).key;
+        return next.map((row) =>
+          rowIdentity(row).key === key
+            ? { ...row, targetPercent: current.targetPercent }
+            : row,
+        );
+      }
+      return next;
+    });
   };
 
   const save = async () => {
     setSaving(true);
     setMessage(null);
     try {
-      if (!valid) throw new Error("Targets must sum to 100% before saving.");
+      if (!valid) {
+        throw new Error(conflict ?? "Targets must sum to 100% before saving.");
+      }
       const res = await fetch("/api/components", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -165,8 +187,8 @@ export default function ComponentsPage() {
         <h1 className="font-display text-2xl tracking-tight sm:text-3xl">Components</h1>
         <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
           Give components the same group to see that sleeve&apos;s combined
-          weight on the dashboard. Each component still has its own target, and
-          those targets must sum to 100%.
+          weight on the dashboard. Components that share a ticker also share one
+          target, and those targets must sum to 100%.
         </p>
       </section>
 
@@ -377,10 +399,22 @@ export default function ComponentsPage() {
         <span
           className={`text-sm ${valid ? "text-[var(--accent)]" : "text-[var(--danger)]"}`}
         >
-          Targets sum: {sum.toFixed(2)}%
-          {!valid && " — saving blocked until this is 100%"}
+          {conflict ?? (
+            <>
+              Targets sum: {sum.toFixed(2)}%
+              {!valid && " — saving blocked until this is 100%"}
+            </>
+          )}
         </span>
       </div>
+
+      {splitGroups.length > 0 && (
+        <p className="text-sm text-[var(--muted)]">
+          {splitGroups.join(", ")}{" "}
+          {splitGroups.length === 1 ? "is" : "are"} in more than one group.
+          The combined position is left ungrouped on the dashboard.
+        </p>
+      )}
 
       {message && <p className="text-sm text-[var(--muted)]">{message}</p>}
     </div>

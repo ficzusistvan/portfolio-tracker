@@ -1,4 +1,6 @@
 import { calculateRebalance } from "@/src/domain/rebalance";
+import { targetConflict } from "@/src/domain/targets";
+import { aggregateByTicker } from "@/src/domain/ticker";
 import type { BitcoinBoostInput } from "@/src/domain/types";
 import { loadPortfolioSnapshot } from "@/src/server/portfolio";
 import { getStorage, jsonError, jsonOk } from "@/src/server/services";
@@ -15,7 +17,10 @@ export async function POST(request: Request) {
     const storage = await getStorage();
     const snapshot = await loadPortfolioSnapshot(storage);
     if (!snapshot.targetsValid) {
-      return jsonError("Target percents must sum to 100% before rebalancing");
+      return jsonError(
+        targetConflict(snapshot.components) ??
+          "Target percents must sum to 100% before rebalancing",
+      );
     }
 
     const depositEur =
@@ -25,19 +30,14 @@ export async function POST(request: Request) {
 
     let bitcoinBoost: BitcoinBoostInput | undefined;
     if (snapshot.settings.bitcoinRule.enabled) {
-      const btc = snapshot.holdings.find(
-        (h) => h.component.toLowerCase() === "bitcoin" || h.type === "crypto",
-      );
-      const bitcoinComponent =
-        snapshot.components.find((c) => c.name === "Bitcoin") ??
-        snapshot.components.find((c) => c.type === "crypto");
-      if (
-        bitcoinComponent &&
-        body.bitcoinPrice != null &&
-        body.bitcoinAverage200d != null
-      ) {
+      const positions = aggregateByTicker(snapshot.holdings);
+      const btc =
+        positions.find((h) => h.ticker.toLowerCase() === "bitcoin") ??
+        positions.find((h) => h.component.toLowerCase() === "bitcoin") ??
+        positions.find((h) => h.type === "crypto");
+      if (btc && body.bitcoinPrice != null && body.bitcoinAverage200d != null) {
         bitcoinBoost = {
-          bitcoinComponentName: bitcoinComponent.name,
+          bitcoinComponentName: btc.component,
           price: Number(body.bitcoinPrice),
           average200d: Number(body.bitcoinAverage200d),
           settings: snapshot.settings.bitcoinRule,

@@ -37,6 +37,10 @@ function holding(
     fractional: false,
     type: "etf",
     group: "",
+    ticker: "",
+    broker: "",
+    alsoHeldAt: [],
+    lots: [],
     ...rest,
     valueEur: valueOverride ?? units * priceEur,
   };

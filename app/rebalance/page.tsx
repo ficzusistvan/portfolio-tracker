@@ -203,6 +203,11 @@ export default function RebalancePage() {
                         {groupByName.get(line.component)}
                       </span>
                     )}
+                    {(line.alsoHeldAt ?? []).length > 0 && (
+                      <span className="mt-0.5 block text-xs font-normal text-[var(--muted)]">
+                        Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
+                      </span>
+                    )}
                     {line.skippedForMinOrder && (
                       <span className="mt-0.5 block text-xs font-normal text-[var(--over)]">
                         skipped (min order)
@@ -253,6 +258,11 @@ export default function RebalancePage() {
                       {groupByName.get(line.component) && (
                         <span className="mt-0.5 block text-xs text-[var(--muted)]">
                           {groupByName.get(line.component)}
+                        </span>
+                      )}
+                      {(line.alsoHeldAt ?? []).length > 0 && (
+                        <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                          Same target as {(line.alsoHeldAt ?? []).join(", ")}. Buy here.
                         </span>
                       )}
                       {line.skippedForMinOrder && (

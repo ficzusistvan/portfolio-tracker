@@ -161,12 +161,12 @@ export default function GuidePage() {
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">group</strong>{" "}
                   — optional sleeve, such as Equities or Crypto. Components that
-                  share a group are totaled on the dashboard. Each component
-                  still has its own target.
+                  share a group are totaled on the dashboard.
                 </li>
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">target %</strong>{" "}
-                  — desired weight
+                  — desired weight. Components with the same ticker share this
+                  weight, and it is counted once.
                 </li>
                 <li>
                   <strong className="font-medium text-[var(--foreground)]">fractional</strong>{" "}

@@ -64,6 +64,13 @@ export interface Settings {
   notifyChannel: NotifyChannel;
 }
 
+export interface HoldingLot {
+  component: string;
+  broker: string;
+  units: number;
+  valueEur: number;
+}
+
 export interface Holding {
   component: string;
   units: number;
@@ -73,11 +80,19 @@ export interface Holding {
   fractional: boolean;
   type: ComponentType;
   group: string;
+  ticker: string;
+  broker: string;
+  /** Other component names that share this ticker. */
+  alsoHeldAt: string[];
+  lots: HoldingLot[];
 }
 
 export interface AllocationRow {
   component: string;
   group: string;
+  ticker: string;
+  alsoHeldAt: string[];
+  lots: HoldingLot[];
   units: number;
   priceEur: number;
   valueEur: number;
@@ -93,6 +108,10 @@ export interface AllocationRow {
 
 export interface BuyPlanLine {
   component: string;
+  /** Symbol shared by every lot this line covers. Empty when the component has no ticker. */
+  ticker: string;
+  /** Other component names that share this ticker and this target. */
+  alsoHeldAt: string[];
   amountEur: number;
   units: number;
   priceEur: number;

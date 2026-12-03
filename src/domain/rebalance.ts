@@ -2,6 +2,7 @@ import { applyBitcoinBoost, type AmountMap } from "./bitcoin-boost";
 import { totalValueEur } from "./holdings";
 import { sortByName } from "./sort";
 import { assertTargetsSumTo100 } from "./targets";
+import { aggregateByTicker } from "./ticker";
 import type {
   BitcoinBoostInput,
   BuyPlanLine,
@@ -32,8 +33,13 @@ export function calculateRebalance(
   holdings: Holding[],
   options: RebalanceOptions,
 ): RebalancePlan {
+  const positions = aggregateByTicker(holdings);
   assertTargetsSumTo100(
-    holdings.map((h) => ({ targetPercent: h.targetPercent })),
+    positions.map((h) => ({
+      targetPercent: h.targetPercent,
+      ticker: h.ticker,
+      name: h.component,
+    })),
   );
 
   const depositEur = Math.max(0, options.depositEur);
@@ -41,7 +47,7 @@ export function calculateRebalance(
   const currentTotalEur = totalValueEur(holdings);
   const newTotalEur = currentTotalEur + depositEur;
 
-  let amounts = allocateDeposit(holdings, depositEur, newTotalEur);
+  let amounts = allocateDeposit(positions, depositEur, newTotalEur);
 
   let bitcoinBoostInfo = null;
   if (options.bitcoinBoost) {
@@ -56,7 +62,7 @@ export function calculateRebalance(
 
   const { amounts: afterMin, skipped } = applyMinOrder(amounts, minOrderEur);
   const { lines, leftoverEur } = roundToUnits(
-    holdings,
+    positions,
     afterMin,
     newTotalEur,
     skipped,
@@ -206,6 +212,8 @@ function roundToUnits(
 
     lines.push({
       component: h.component,
+      ticker: h.ticker,
+      alsoHeldAt: h.alsoHeldAt,
       amountEur: spent,
       units,
       priceEur: price,
@@ -223,8 +231,13 @@ export function formatPlanAsText(plan: RebalancePlan): string {
   const rows = plan.lines
     .filter((l) => l.amountEur > 0 || l.units > 0)
     .map(
-      (l) =>
-        `${l.component}: €${l.amountEur.toFixed(2)} ≈ ${formatUnits(l.units)} units @ €${l.priceEur.toFixed(2)} → ${l.resultingPercent.toFixed(1)}% (target ${l.targetPercent}%)`,
+      (l) => {
+        const shared =
+          l.alsoHeldAt.length > 0
+            ? ` (also held as ${l.alsoHeldAt.join(", ")})`
+            : "";
+        return `${l.component}: €${l.amountEur.toFixed(2)} ≈ ${formatUnits(l.units)} units @ €${l.priceEur.toFixed(2)} → ${l.resultingPercent.toFixed(1)}% (target ${l.targetPercent}%)${shared}`;
+      },
     );
   const lines = [
     `Deposit: €${plan.depositEur.toFixed(2)}`,

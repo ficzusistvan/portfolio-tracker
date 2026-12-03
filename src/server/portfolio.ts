@@ -1,4 +1,5 @@
 import { buildAllocation } from "@/src/domain/allocation";
+import { aggregateByTicker } from "@/src/domain/ticker";
 import { buildGroupAllocation, type GroupAllocation } from "@/src/domain/groups";
 import { buildHoldings, totalValueEur } from "@/src/domain/holdings";
 import { sortByName } from "@/src/domain/sort";
@@ -42,7 +43,7 @@ export async function loadPortfolioSnapshot(
 
   const namedComponents = sortByName(components, (component) => component.name);
   const holdings = buildHoldings(namedComponents, transactions, prices);
-  const allocation = buildAllocation(holdings);
+  const allocation = buildAllocation(aggregateByTicker(holdings));
   const lastPriceUpdate =
     prices
       .map((p) => p.updatedAt)

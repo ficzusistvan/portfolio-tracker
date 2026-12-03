@@ -92,13 +92,17 @@ function Donut({
   );
 }
 
+function sliceName(row: AllocationRow): string {
+  return row.lots.length > 1 && row.ticker.trim() ? row.ticker : row.component;
+}
+
 export function AllocationCharts({ rows }: { rows: AllocationRow[] }) {
   const current = rows.map((r) => ({
-    name: r.component,
+    name: sliceName(r),
     value: Math.max(0, r.currentPercent),
   }));
   const target = rows.map((r) => ({
-    name: r.component,
+    name: sliceName(r),
     value: Math.max(0, r.targetPercent),
   }));
 

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { AllocationRow, PriceQuote } from "@/src/domain/types";
+import type { AllocationRow, HoldingLot, PriceQuote } from "@/src/domain/types";
 import { formatEur, formatPct, formatUnits } from "@/src/lib/format";
 import { PricePair } from "@/src/components/PricePair";
 
@@ -35,10 +35,7 @@ export function AllocationTable({
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-medium">{row.component}</p>
-                  {row.group && (
-                    <p className="text-xs text-[var(--muted)]">{row.group}</p>
-                  )}
+                  <PositionTitle row={row} />
                   {status && status !== "ok" && (
                     <p className="text-xs text-[var(--danger)]">price: {status}</p>
                   )}
@@ -119,10 +116,7 @@ export function AllocationTable({
                 }`}
               >
                 <td className="px-3 py-2.5">
-                  <div className="font-medium">{row.component}</div>
-                  {row.group && (
-                    <div className="text-xs text-[var(--muted)]">{row.group}</div>
-                  )}
+                  <PositionTitle row={row} />
                   {status && status !== "ok" && (
                     <div className="text-xs text-[var(--danger)]">
                       price: {status}
@@ -203,6 +197,30 @@ function QuoteMoney({
       baseCurrency={baseCurrency}
     />
   );
+}
+
+function PositionTitle({ row }: { row: AllocationRow }) {
+  const shared = row.lots.length > 1 && row.ticker.trim();
+  if (!shared) {
+    return (
+      <div className="min-w-0">
+        <p className="font-medium">{row.component}</p>
+        {row.group && <p className="text-xs text-[var(--muted)]">{row.group}</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="min-w-0">
+      <p className="font-medium">{row.ticker}</p>
+      <p className="text-xs text-[var(--muted)]">{lotsLabel(row.lots)}</p>
+    </div>
+  );
+}
+
+function lotsLabel(lots: HoldingLot[]): string {
+  return lots
+    .map((lot) => (lot.broker ? `${lot.component} (${lot.broker})` : lot.component))
+    .join(" · ");
 }
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {

@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CurrencySelect } from "@/src/components/CurrencySelect";
+import { PricePair } from "@/src/components/PricePair";
 import {
   buildGroupAllocation,
   groupSectionKey,
   normalizeGroupName,
 } from "@/src/domain/groups";
 import { compareNames } from "@/src/domain/sort";
-import type { Component, ComponentType } from "@/src/domain/types";
+import type { Component, ComponentType, PriceQuote } from "@/src/domain/types";
 import { sumTargetPercents, targetsSumTo100 } from "@/src/domain/targets";
 import { usePortfolio } from "@/src/hooks/usePortfolio";
 
@@ -119,6 +120,11 @@ export default function ComponentsPage() {
     }
     return [...names].sort(compareNames);
   }, [rows]);
+  const quoteByName = useMemo(
+    () => new Map((data?.prices ?? []).map((quote) => [quote.component, quote])),
+    [data?.prices],
+  );
+  const baseCurrency = data?.settings.baseCurrency ?? "EUR";
 
   const update = (index: number, patch: Partial<Component>) => {
     setRows((prev) =>
@@ -249,6 +255,15 @@ export default function ComponentsPage() {
                         onChange={(e) => update(index, { ticker: e.target.value })}
                       />
                     </label>
+                    <div className="text-sm">
+                      Price
+                      <div className="mt-1 px-1 py-2">
+                        <CurrentPrice
+                          quote={quoteByName.get(row.name)}
+                          baseCurrency={baseCurrency}
+                        />
+                      </div>
+                    </div>
                     <label className="text-sm">
                       Currency
                       <CurrencySelect
@@ -312,6 +327,7 @@ export default function ComponentsPage() {
               <th className="px-2 py-3 font-medium">Group</th>
               <th className="px-2 py-3 font-medium">Type</th>
               <th className="px-2 py-3 font-medium">Ticker</th>
+              <th className="px-2 py-3 font-medium">Price</th>
               <th className="px-2 py-3 font-medium">CCY</th>
               <th className="px-2 py-3 font-medium">Broker</th>
               <th className="px-2 py-3 font-medium">Target %</th>
@@ -334,6 +350,8 @@ export default function ComponentsPage() {
                 onRemove={(index) =>
                   setRows((prev) => prev.filter((_, i) => i !== index))
                 }
+                quoteFor={(name) => quoteByName.get(name)}
+                baseCurrency={baseCurrency}
               />
             ))}
           </tbody>
@@ -375,18 +393,22 @@ function SectionRows({
   onFocusGroup,
   onBlurGroup,
   onRemove,
+  quoteFor,
+  baseCurrency,
 }: {
   section: Section;
   update: (index: number, patch: Partial<Component>) => void;
   onFocusGroup: (index: number, group: string) => void;
   onBlurGroup: (index: number) => void;
   onRemove: (index: number) => void;
+  quoteFor: (name: string) => PriceQuote | undefined;
+  baseCurrency: string;
 }) {
   return (
     <>
       <tr className="border-b border-[var(--border)]/70 bg-[var(--background-accent)]">
         <td
-          colSpan={9}
+          colSpan={10}
           className="px-2 py-2 text-xs font-medium uppercase tracking-[0.12em] text-[var(--muted)]"
         >
           {section.label}
@@ -433,6 +455,9 @@ function SectionRows({
             />
           </td>
           <td className="px-2 py-2">
+            <CurrentPrice quote={quoteFor(row.name)} baseCurrency={baseCurrency} />
+          </td>
+          <td className="px-2 py-2">
             <CurrencySelect
               className="rounded border border-[var(--border)] px-2 py-1"
               value={row.currency}
@@ -475,6 +500,45 @@ function SectionRows({
         </tr>
       ))}
     </>
+  );
+}
+
+function CurrentPrice({
+  quote,
+  baseCurrency,
+}: {
+  quote: PriceQuote | undefined;
+  baseCurrency: string;
+}) {
+  if (!quote || !(quote.lastPrice > 0)) {
+    return (
+      <span className="text-[var(--muted)]">
+        —
+        {quote && quote.status !== "ok" ? (
+          <span className="block text-xs text-[var(--danger)]">{quote.status}</span>
+        ) : null}
+      </span>
+    );
+  }
+
+  return (
+    <span>
+      <PricePair
+        amount={quote.lastPrice}
+        currency={quote.currency || baseCurrency}
+        baseAmount={quote.priceEur}
+        baseCurrency={baseCurrency}
+      />
+      {quote.status !== "ok" ? (
+        <span
+          className={`block text-xs ${
+            quote.status === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]"
+          }`}
+        >
+          {quote.status}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

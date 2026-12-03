@@ -4,6 +4,7 @@ import { AppNav } from "@/src/components/AppNav";
 import { BrowserNotifyPoller } from "@/src/components/BrowserNotifyPoller";
 import { GoogleSessionBanner } from "@/src/components/GoogleSessionBanner";
 import { InstallHint } from "@/src/components/InstallHint";
+import { PullToRefresh } from "@/src/components/PullToRefresh";
 import { ServiceWorkerRegister } from "@/src/components/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="flex min-h-full flex-col bg-[var(--background)] text-[var(--foreground)]">
+        <PullToRefresh />
         <AppNav />
         <InstallHint />
         <Suspense fallback={null}>

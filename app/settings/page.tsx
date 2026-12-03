@@ -240,6 +240,15 @@ function SettingsScreen() {
       </>
       ) : null}
 
+      <section className="surface rounded p-4 text-sm">
+        <h2 className="font-medium">Install the app</h2>
+        <p className="mt-1 text-[var(--muted)]">
+          Portfolio Rebalancer can be installed on your home screen. In Chrome or Edge,
+          use the install icon in the address bar. On iPhone or iPad, open the Share
+          menu and choose Add to Home Screen.
+        </p>
+      </section>
+
       <StoragePanel
         status={storage}
         loadError={storageError}

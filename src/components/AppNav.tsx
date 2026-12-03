@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,12 +20,15 @@ export function AppNav() {
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)]/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div className="flex shrink-0 items-center gap-3">
-          <span
-            aria-hidden
-            className="inline-flex h-7 w-7 items-center justify-center rounded bg-[var(--accent)] text-sm font-bold text-[var(--accent-ink)]"
-          >
-            P
-          </span>
+          <Image
+            src="/icons/icon.svg"
+            alt=""
+            width={28}
+            height={28}
+            priority
+            unoptimized
+            className="h-7 w-7 rounded-md"
+          />
           <div className="min-w-0">
             <p className="truncate text-base font-semibold tracking-tight text-[var(--header-fg)]">
               Portfolio Rebalancer

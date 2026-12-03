@@ -27,7 +27,10 @@ export function BrowserNotifyPoller() {
         if (list.length === 0 || cancelled) return;
 
         for (const n of list) {
-          new Notification(n.title, { body: n.body });
+          new Notification(n.title, {
+            body: n.body,
+            icon: "/icon-192x192.png",
+          });
         }
         await fetch("/api/notifications/pending", { method: "DELETE" });
       } catch {

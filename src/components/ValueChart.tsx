@@ -51,8 +51,9 @@ export function ValueChart({
               <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
               <XAxis dataKey="date" tick={tick} minTickGap={28} />
               <YAxis
-                width={64}
+                width={72}
                 tick={tick}
+                domain={["auto", "auto"]}
                 tickFormatter={(v) => formatMoney(Number(v), baseCurrency, 0)}
               />
               <Tooltip
